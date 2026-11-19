@@ -1,4 +1,6 @@
 
+"use client";
+
 const features = [
   {
     number: "01",
