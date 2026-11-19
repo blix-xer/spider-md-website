@@ -146,14 +146,20 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="platform-strip" id="deploy">
-        <div className="strip-label">EXPLORE YOUR HOSTING OPTIONS</div>
-        <div className="platform-list">
-          {platforms.map((platform) => (
-            <span key={platform}>{platform}</span>
-          ))}
-        </div>
-      </section>
+      
+<section className="platform-strip" id="deploy">
+  <div className="strip-label">EXPLORE YOUR HOSTING OPTIONS</div>
+  <div className="platform-list">
+    {platforms.map((platform) => (
+      <span key={platform}>
+        <a href={`/deploy/${platform.toLowerCase()}`}>
+          {platform}
+        </a>
+      </span>
+    ))}
+  </div>
+</section>
+
 
       <section className="section" id="features">
         <div className="section-heading">
