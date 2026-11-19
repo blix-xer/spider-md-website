@@ -82,10 +82,30 @@ export default function Home() {
             YOUR <span>ECOSYSTEM.</span>
           </h1>
 
-          <p className="hero-description">
-            Connect, customize and expand your WhatsApp automation
-            experience. One powerful ecosystem, built around SPIDER-MD.
-          </p>
+          
+<p className="hero-description">
+  Connect, customize and expand your WhatsApp automation
+  experience. One powerful ecosystem, built around SPIDER-MD.
+</p>
+
+<div
+  style={{
+    display: "flex",
+    alignItems: "center",
+    gap: "10px",
+    marginTop: "22px",
+    marginBottom: "8px",
+    fontSize: "11px",
+    letterSpacing: "2px",
+  }}
+>
+  <span style={{ color: "#47e6c1" }}>✳</span>
+  <span style={{ color: "#8995a8" }}>
+    CREATED & DEVELOPED BY
+  </span>
+  <strong style={{ color: "#47e6c1" }}>BLIX-XER</strong>
+</div>
+
 
           <div className="hero-actions">
             <a href="#session" className="primary-button">
@@ -98,7 +118,7 @@ export default function Home() {
 
           <div className="hero-note">
             <span className="note-icon">✳</span>
-            BUILT FOR DEVELOPERS. POWERED BY COMMUNITY.
+            BUILT FOR DEVELOPERS. POWERED BY BLIX-XER.
           </div>
         </div>
 
