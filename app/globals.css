@@ -1,3 +1,4 @@
+
 * {
   box-sizing: border-box;
 }
@@ -17,57 +18,59 @@ body {
 body {
   position: relative;
   isolation: isolate;
-  background: transparent;
+  background: transparent !important;
   color: #f4f7fb;
   font-family: Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Shared animated background */
+/* Animated midnight neon atmosphere */
 body::before {
   content: "";
   position: fixed;
-  inset: -50%;
-  z-index: -2;
+  inset: -35%;
+  z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(
-      ellipse at 20% 25%,
-      #174e6b66 0%,
-      transparent 38%
-    ),
-    radial-gradient(
-      ellipse at 80% 30%,
-      #542c9360 0%,
-      transparent 40%
-    ),
-    radial-gradient(
-      ellipse at 50% 85%,
-      #087c7560 0%,
-      transparent 42%
-    ),
-    linear-gradient(135deg, #070b14, #101329, #07131c, #100b20);
+    radial-gradient(ellipse at 15% 25%, #087e9666 0%, transparent 38%),
+    radial-gradient(ellipse at 82% 22%, #7434ad66 0%, transparent 40%),
+    radial-gradient(ellipse at 48% 85%, #087c7566 0%, transparent 42%),
+    radial-gradient(ellipse at 70% 65%, #38207844 0%, transparent 38%),
+    linear-gradient(135deg, #070b14, #101329, #071a20, #100b20);
   background-size: 180% 180%;
-  animation: spiderBackground 24s ease-in-out infinite alternate;
+  animation: spiderBackground 20s ease-in-out infinite alternate;
 }
 
-/* Subtle neon grid */
+/* Neon grid and subtle particles */
 body::after {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
-  opacity: 0.13;
+  opacity: 0.2;
   background-image:
+    radial-gradient(circle, #47e6c177 1px, transparent 1.8px),
+    radial-gradient(circle, #a855f777 1px, transparent 1.8px),
     linear-gradient(#47e6c111 1px, transparent 1px),
     linear-gradient(90deg, #a855f711 1px, transparent 1px);
-  background-size: 55px 55px;
-  mask-image: linear-gradient(
-    to bottom,
-    black,
-    transparent 90%
-  );
+  background-size:
+    95px 95px,
+    135px 135px,
+    55px 55px,
+    55px 55px;
+  background-position:
+    0 0,
+    45px 30px,
+    0 0,
+    0 0;
+  mask-image: linear-gradient(to bottom, black, transparent 95%);
+}
+
+/* Keep website content above the animated background */
+body > * {
+  position: relative;
+  z-index: 1;
 }
 
 @keyframes spiderBackground {
@@ -78,7 +81,7 @@ body::after {
 
   50% {
     background-position: 100% 70%;
-    transform: rotate(2deg) scale(1.04);
+    transform: rotate(2deg) scale(1.05);
   }
 
   100% {
@@ -115,4 +118,4 @@ button {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  }
+}
