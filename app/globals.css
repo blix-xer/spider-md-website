@@ -4,8 +4,9 @@
 }
 
 html {
+  min-height: 100%;
   scroll-behavior: smooth;
-  background: #070b14;
+  background: #050914;
 }
 
 html,
@@ -24,70 +25,22 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Animated midnight neon atmosphere */
-body::before {
-  content: "";
-  position: fixed;
-  inset: -35%;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse at 15% 25%, #087e9666 0%, transparent 38%),
-    radial-gradient(ellipse at 82% 22%, #7434ad66 0%, transparent 40%),
-    radial-gradient(ellipse at 48% 85%, #087c7566 0%, transparent 42%),
-    radial-gradient(ellipse at 70% 65%, #38207844 0%, transparent 38%),
-    linear-gradient(135deg, #070b14, #101329, #071a20, #100b20);
-  background-size: 180% 180%;
-  animation: spiderBackground 20s ease-in-out infinite alternate;
-}
-
-/* Neon grid and subtle particles */
-body::after {
-  content: "";
+/* SPIDER-MD animated particle network */
+.spider-network-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  opacity: 0.2;
-  background-image:
-    radial-gradient(circle, #47e6c177 1px, transparent 1.8px),
-    radial-gradient(circle, #a855f777 1px, transparent 1.8px),
-    linear-gradient(#47e6c111 1px, transparent 1px),
-    linear-gradient(90deg, #a855f711 1px, transparent 1px);
-  background-size:
-    95px 95px,
-    135px 135px,
-    55px 55px,
-    55px 55px;
-  background-position:
-    0 0,
-    45px 30px,
-    0 0,
-    0 0;
-  mask-image: linear-gradient(to bottom, black, transparent 95%);
+  background: #050914;
 }
 
-/* Keep website content above the animated background */
-body > * {
+/* Keep website pages above the animation */
+body > :not(.spider-network-bg) {
   position: relative;
   z-index: 1;
-}
-
-@keyframes spiderBackground {
-  0% {
-    background-position: 0% 20%;
-    transform: rotate(0deg) scale(1);
-  }
-
-  50% {
-    background-position: 100% 70%;
-    transform: rotate(2deg) scale(1.05);
-  }
-
-  100% {
-    background-position: 30% 100%;
-    transform: rotate(-2deg) scale(1);
-  }
 }
 
 button,
@@ -110,12 +63,7 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  html {
+    scroll-behavior: auto;
   }
 }
