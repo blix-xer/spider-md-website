@@ -119,20 +119,17 @@ export async function GET(request) {
       }
     );
 
-    if (!tokenResponse.ok) {
-      console.error("[SPIDER OAuth] Token HTTP status:", tokenResponse.status);
-      return redirectToError(stage);
-    }
-
     const tokenData = await tokenResponse.json();
 
-    if (!tokenData.access_token) {
-      console.error(
-        "[SPIDER OAuth] Token error:",
-        tokenData.error || "missing_access_token"
-      );
-      return redirectToError(stage);
-    }
+if (!tokenResponse.ok || !tokenData.access_token) {
+  console.error("[SPIDER OAuth] GitHub token exchange rejected:", {
+    httpStatus: tokenResponse.status,
+    error: tokenData.error || "unknown_error",
+    errorDescription: tokenData.error_description || "No description",
+  });
+
+  return redirectToError(stage);
+}
 
     stage = "github_profile_lookup";
 
