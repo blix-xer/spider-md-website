@@ -47,53 +47,58 @@ function createSession(userId, key) {
   return `${payload}.${signature}`;
 }
 
-function redirectToError() {
-  return NextResponse.redirect(
-    new URL("/deploy/render?github=error", APP_URL)
-  );
-}
-
-export async function GET(request) {
-  const params = request.nextUrl.searchParams;
-  const code = params.get("code");
-  const returnedState = params.get("state");
-  const savedState =
-    request.cookies.get("github_oauth_state")?.value;
+function redirectToError(stage) {
+  console.error("[SPIDER OAuth] Failed at stage:", stage);
 
   const response = NextResponse.redirect(
-    new URL("/deploy/render?github=connected", APP_URL)
+    new URL("/deploy/render?github=error", APP_URL)
   );
 
   response.cookies.delete("github_oauth_state");
+  return response;
+}
 
-  if (
-    !code ||
-    !returnedState ||
-    !savedState ||
-    returnedState.length !== savedState.length ||
-    !timingSafeEqual(
-      Buffer.from(returnedState),
-      Buffer.from(savedState)
-    )
-  ) {
-    return redirectToError();
-  }
-
-  const clientId = process.env.GITHUB_CLIENT_ID;
-  const clientSecret = process.env.GITHUB_CLIENT_SECRET;
-  const databaseUrl = process.env.DATABASE_URL;
-  const keyHex = process.env.GITHUB_TOKEN_ENCRYPTION_KEY;
-
-  if (!clientId || !clientSecret || !databaseUrl || !keyHex) {
-    return redirectToError();
-  }
+export async function GET(request) {
+  let stage = "validate_callback";
 
   try {
+    const params = request.nextUrl.searchParams;
+    const code = params.get("code");
+    const returnedState = params.get("state");
+    const savedState =
+      request.cookies.get("github_oauth_state")?.value;
+
+    if (
+      !code ||
+      !returnedState ||
+      !savedState ||
+      returnedState.length !== savedState.length ||
+      !timingSafeEqual(
+        Buffer.from(returnedState),
+        Buffer.from(savedState)
+      )
+    ) {
+      return redirectToError(stage);
+    }
+
+    stage = "check_environment";
+
+    const clientId = process.env.GITHUB_CLIENT_ID;
+    const clientSecret = process.env.GITHUB_CLIENT_SECRET;
+    const databaseUrl = process.env.DATABASE_URL;
+    const keyHex = process.env.GITHUB_TOKEN_ENCRYPTION_KEY;
+
+    if (!clientId || !clientSecret || !databaseUrl || !keyHex) {
+      return redirectToError(stage);
+    }
+
     const key = Buffer.from(keyHex, "hex");
 
     if (key.length !== 32 || key.toString("hex") !== keyHex) {
-      return redirectToError();
+      return redirectToError("invalid_encryption_key");
     }
+
+    stage = "github_token_exchange";
 
     const tokenResponse = await fetch(
       "https://github.com/login/oauth/access_token",
@@ -115,33 +120,49 @@ export async function GET(request) {
     );
 
     if (!tokenResponse.ok) {
-      return redirectToError();
+      console.error("[SPIDER OAuth] Token HTTP status:", tokenResponse.status);
+      return redirectToError(stage);
     }
 
     const tokenData = await tokenResponse.json();
 
     if (!tokenData.access_token) {
-      return redirectToError();
+      console.error(
+        "[SPIDER OAuth] Token error:",
+        tokenData.error || "missing_access_token"
+      );
+      return redirectToError(stage);
     }
 
-    const userResponse = await fetch("https://api.github.com/user", {
-      headers: {
-        Authorization: `Bearer ${tokenData.access_token}`,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-      },
-      cache: "no-store",
-    });
+    stage = "github_profile_lookup";
+
+    const userResponse = await fetch(
+      "https://api.github.com/user",
+      {
+        headers: {
+          Authorization: `Bearer ${tokenData.access_token}`,
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+        },
+        cache: "no-store",
+      }
+    );
 
     if (!userResponse.ok) {
-      return redirectToError();
+      console.error(
+        "[SPIDER OAuth] Profile HTTP status:",
+        userResponse.status
+      );
+      return redirectToError(stage);
     }
 
     const user = await userResponse.json();
 
     if (!user.id || !user.login) {
-      return redirectToError();
+      return redirectToError("invalid_github_profile");
     }
+
+    stage = "neon_database_save";
 
     const sql = neon(databaseUrl);
 
@@ -199,7 +220,15 @@ export async function GET(request) {
         updated_at = NOW()
     `;
 
+    stage = "create_session";
+
     const session = createSession(user.id, key);
+
+    const response = NextResponse.redirect(
+      new URL("/deploy/render?github=connected", APP_URL)
+    );
+
+    response.cookies.delete("github_oauth_state");
 
     response.cookies.set("spider_session", session, {
       httpOnly: true,
@@ -209,8 +238,16 @@ export async function GET(request) {
       maxAge: 7 * 24 * 60 * 60,
     });
 
+    console.log("[SPIDER OAuth] GitHub connection completed.");
+
     return response;
-  } catch {
-    return redirectToError();
+  } catch (error) {
+    console.error("[SPIDER OAuth] Unexpected failure:", {
+      stage,
+      name: error?.name || "UnknownError",
+      code: error?.code || "NO_CODE",
+    });
+
+    return redirectToError(stage);
   }
 }
