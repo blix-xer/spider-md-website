@@ -15,10 +15,12 @@ const APP_URL = "https://spider-md-website.vercel.app";
 function encryptToken(token, key) {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
+
   const encrypted = Buffer.concat([
     cipher.update(token, "utf8"),
     cipher.final(),
   ]);
+
   const tag = cipher.getAuthTag();
 
   return [
@@ -51,10 +53,11 @@ function redirectToError(stage) {
   console.error("[SPIDER OAuth] Failed at stage:", stage);
 
   const response = NextResponse.redirect(
-    new URL("/deploy/render?github=error", APP_URL)
+    new URL("/?github=error", APP_URL)
   );
 
   response.cookies.delete("github_oauth_state");
+
   return response;
 }
 
@@ -76,6 +79,7 @@ export async function GET(request) {
     const params = request.nextUrl.searchParams;
     const code = params.get("code");
     const returnedState = params.get("state");
+
     const savedState =
       request.cookies.get("github_oauth_state")?.value;
 
@@ -144,14 +148,17 @@ export async function GET(request) {
 
     stage = "github_profile_lookup";
 
-    const userResponse = await fetch("https://api.github.com/user", {
-      headers: {
-        Authorization: `Bearer ${tokenData.access_token}`,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-      },
-      cache: "no-store",
-    });
+    const userResponse = await fetch(
+      "https://api.github.com/user",
+      {
+        headers: {
+          Authorization: `Bearer ${tokenData.access_token}`,
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+        },
+        cache: "no-store",
+      }
+    );
 
     if (!userResponse.ok) {
       console.error("[SPIDER OAuth] Profile lookup failed:", {
@@ -229,8 +236,9 @@ export async function GET(request) {
 
     const session = createSession(user.id, key);
 
+    // Successful login now opens the SPIDER-MD Session Studio.
     const response = NextResponse.redirect(
-      new URL("/deploy/render?github=connected", APP_URL)
+      new URL("/", APP_URL)
     );
 
     response.cookies.delete("github_oauth_state");
