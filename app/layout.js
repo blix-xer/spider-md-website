@@ -1,5 +1,6 @@
 
 import "./globals.css";
+import ParticleNetwork from "./components/ParticleNetwork";
 
 export const metadata = {
   title: "SPIDER-MD | Your Bot. Your Ecosystem.",
@@ -10,7 +11,10 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <ParticleNetwork />
+        {children}
+      </body>
     </html>
   );
 }
