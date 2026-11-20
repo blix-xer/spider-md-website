@@ -45,29 +45,40 @@ function verifySession(token, key) {
 }
 
 export async function GET(request) {
-  const token = request.cookies.get("spider_session")?.value;
-  const keyHex = process.env.GITHUB_TOKEN_ENCRYPTION_KEY;
-  const databaseUrl = process.env.DATABASE_URL;
-
-  if (!token || !keyHex || !databaseUrl) {
-    return NextResponse.json(
-      { authenticated: false },
-      { status: 401 }
-    );
-  }
+  let stage = "read_cookie";
 
   try {
+    const token = request.cookies.get("spider_session")?.value;
+    const keyHex = process.env.GITHUB_TOKEN_ENCRYPTION_KEY;
+    const databaseUrl = process.env.DATABASE_URL;
+
+    if (!token) {
+      stage = "missing_session_cookie";
+      throw new Error(stage);
+    }
+
+    if (!keyHex || !databaseUrl) {
+      stage = "missing_environment";
+      throw new Error(stage);
+    }
+
+    stage = "validate_encryption_key";
+
     const key = Buffer.from(keyHex, "hex");
 
     if (key.length !== 32 || key.toString("hex") !== keyHex) {
-      throw new Error("Invalid session configuration");
+      throw new Error("invalid_encryption_key");
     }
+
+    stage = "verify_session_signature";
 
     const session = verifySession(token, key);
 
     if (!session) {
-      throw new Error("Invalid session");
+      throw new Error("invalid_or_expired_session");
     }
+
+    stage = "check_neon_user";
 
     const sql = neon(databaseUrl);
 
@@ -79,8 +90,10 @@ export async function GET(request) {
     `;
 
     if (!users.length) {
-      throw new Error("GitHub connection not found");
+      throw new Error("github_user_not_found");
     }
+
+    console.log("[SPIDER Session] Authentication successful.");
 
     return NextResponse.json({
       authenticated: true,
@@ -90,20 +103,19 @@ export async function GET(request) {
         name: users[0].github_name,
       },
     });
-  } catch {
-    const response = NextResponse.json(
-      { authenticated: false },
-      { status: 401 }
-    );
-
-    response.cookies.set("spider_session", "", {
-      httpOnly: true,
-      secure: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 0,
+  } catch (error) {
+    console.error("[SPIDER Session] Authentication failed:", {
+      stage,
+      error: error?.message || "unknown_error",
+      code: error?.code || "NO_CODE",
     });
 
-    return response;
+    return NextResponse.json(
+      {
+        authenticated: false,
+        diagnostic: stage,
+      },
+      { status: 401 }
+    );
   }
 }
