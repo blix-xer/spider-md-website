@@ -1,6 +1,6 @@
 
 import "./globals.css";
-import ParticleNetwork from "./components/ParticleNetwork";
+import ParticleNetwork from "./components/particleNetwork";
 
 export const metadata = {
   title: "SPIDER-MD | Your Bot. Your Ecosystem.",
