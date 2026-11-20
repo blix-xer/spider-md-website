@@ -58,6 +58,17 @@ function redirectToError(stage) {
   return response;
 }
 
+async function readTokenResponse(response) {
+  const body = await response.text();
+
+  try {
+    return JSON.parse(body);
+  } catch {
+    const params = new URLSearchParams(body);
+    return Object.fromEntries(params.entries());
+  }
+}
+
 export async function GET(request) {
   let stage = "validate_callback";
 
@@ -106,50 +117,47 @@ export async function GET(request) {
         method: "POST",
         headers: {
           Accept: "application/json",
-          "Content-Type": "application/json",
+          "Content-Type": "application/x-www-form-urlencoded",
         },
         body: new URLSearchParams({
           client_id: clientId,
           client_secret: clientSecret,
           code,
-          redirect_uri:
-            `${APP_URL}/api/auth/github/callback`,
+          redirect_uri: `${APP_URL}/api/auth/github/callback`,
         }),
         cache: "no-store",
       }
     );
 
-    const tokenData = await tokenResponse.json();
+    const tokenData = await readTokenResponse(tokenResponse);
 
-if (!tokenResponse.ok || !tokenData.access_token) {
-  console.error("[SPIDER OAuth] GitHub token exchange rejected:", {
-    httpStatus: tokenResponse.status,
-    error: tokenData.error || "unknown_error",
-    errorDescription: tokenData.error_description || "No description",
-  });
+    if (!tokenResponse.ok || !tokenData.access_token) {
+      console.error("[SPIDER OAuth] GitHub token exchange rejected:", {
+        httpStatus: tokenResponse.status,
+        error: tokenData.error || "unrecognized_response",
+        errorDescription:
+          tokenData.error_description || "No description",
+      });
 
-  return redirectToError(stage);
-}
+      return redirectToError(stage);
+    }
 
     stage = "github_profile_lookup";
 
-    const userResponse = await fetch(
-      "https://api.github.com/user",
-      {
-        headers: {
-          Authorization: `Bearer ${tokenData.access_token}`,
-          Accept: "application/vnd.github+json",
-          "X-GitHub-Api-Version": "2022-11-28",
-        },
-        cache: "no-store",
-      }
-    );
+    const userResponse = await fetch("https://api.github.com/user", {
+      headers: {
+        Authorization: `Bearer ${tokenData.access_token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+      cache: "no-store",
+    });
 
     if (!userResponse.ok) {
-      console.error(
-        "[SPIDER OAuth] Profile HTTP status:",
-        userResponse.status
-      );
+      console.error("[SPIDER OAuth] Profile lookup failed:", {
+        httpStatus: userResponse.status,
+      });
+
       return redirectToError(stage);
     }
 
