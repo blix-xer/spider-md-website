@@ -463,44 +463,6 @@
   font-size: 10px;
 }
 
-/* Independent travelling neon perimeter for each bordered element */
-
-@keyframes neonTravel {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.sidebar,
-.navItem,
-.profile,
-.statusBadge,
-.connectionCard,
-.secureBadge,
-.pairingPanel,
-.qrFrame,
-.phoneInput,
-.generateButton,
-.generatedCode,
-.statCard,
-.historyCard,
-.historyCount,
-.emptyHistory,
-.disconnectButton {
-  position: relative;
-  isolation: isolate;
-  border: 1px solid transparent;
-  background-clip: padding-box;
-}
-
-.sidebar::before,
-.navItem::before,
-.profile::before,
-.statusBadge::before,
-.connectionCard::before,
-.secureBadge::before,
-.pairingPanel::before,
-.qrFrame::before,
 .phoneInput::before,
 .generateButton::before,
 .generatedCode::before,
@@ -534,120 +496,184 @@
   pointer-events: none;
 }
 
-.sidebar::before {
-  opacity: 0.35;
+/* SPIDER-MD — Travelling Neon Beam Border Animation */
+
+/* Animate the gradient angle, not the element or its border */
+@property --neon-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
 }
 
+@keyframes spiderNeonBeam {
+  from {
+    --neon-angle: 0deg;
+  }
+  to {
+    --neon-angle: 360deg;
+  }
+}
+
+/* Every bordered element gets its own independent beam */
+.sidebar,
+.navItem,
+.profile,
+.statusBadge,
+.connectionCard,
+.secureBadge,
+.pairingPanel,
+.qrFrame,
+.phoneInput,
+.generateButton,
+.generatedCode,
+.statCard,
+.historyCard,
+.historyCount,
+.emptyHistory,
+.disconnectButton {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Keep the original dark border visible */
+.navItem,
+.profile,
+.statusBadge,
+.connectionCard,
+.secureBadge,
+.pairingPanel,
+.phoneInput,
+.generateButton,
+.generatedCode,
+.statCard,
+.historyCard,
+.historyCount,
+.emptyHistory,
+.disconnectButton {
+  border-color: rgba(85, 105, 145, 0.35);
+}
+
+/* The moving light is drawn only over the border area */
+.sidebar::before,
 .navItem::before,
 .profile::before,
 .statusBadge::before,
+.connectionCard::before,
 .secureBadge::before,
-.historyCount::before {
-  opacity: 0.8;
+.pairingPanel::before,
+.qrFrame::before,
+.phoneInput::before,
+.generateButton::before,
+.generatedCode::before,
+.statCard::before,
+.historyCard::before,
+.historyCount::before,
+.emptyHistory::before,
+.disconnectButton::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  padding: 1.5px;
+  border-radius: inherit;
+
+  background: conic-gradient(
+    from var(--neon-angle),
+    transparent 0deg,
+    transparent 300deg,
+    #a855f7 322deg,
+    #c084fc 331deg,
+    #38bdf8 341deg,
+    #67e8f9 347deg,
+    transparent 356deg,
+    transparent 360deg
+  );
+
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+
+  animation: spiderNeonBeam 4s linear infinite;
+  pointer-events: none;
+  z-index: 2;
 }
 
+/* Soft glow follows the travelling light */
 .connectionCard::before,
 .pairingPanel::before,
 .statCard::before,
-.historyCard::before {
-  opacity: 0.9;
-  filter: drop-shadow(0 0 5px rgba(168, 85, 247, 0.35))
-          drop-shadow(0 0 7px rgba(56, 189, 248, 0.3));
+.historyCard::before,
+.qrFrame::before {
+  filter:
+    drop-shadow(0 0 3px #a855f7)
+    drop-shadow(0 0 5px #38bdf8);
 }
 
-.qrFrame::before,
 .phoneInput::before,
 .generateButton::before,
 .generatedCode::before,
 .emptyHistory::before,
 .disconnectButton::before {
+  filter:
+    drop-shadow(0 0 4px #a855f7)
+    drop-shadow(0 0 6px #38bdf8);
+}
+
+/* Smaller elements get a subtle glow */
+.navItem::before,
+.profile::before,
+.statusBadge::before,
+.secureBadge::before,
+.historyCount::before {
+  filter:
+    drop-shadow(0 0 3px #a855f7)
+    drop-shadow(0 0 3px #38bdf8);
+}
+
+/* Text stays fully visible and unaffected by the animation */
+.studio,
+.studio * {
+  text-shadow: none;
+}
+
+.studio h1,
+.studio h2,
+.studio h3,
+.studio p,
+.studio span,
+.studio label,
+.studio small,
+.studio strong,
+.studio a,
+.studio button,
+.studio input {
   opacity: 1;
-  filter: drop-shadow(0 0 5px rgba(168, 85, 247, 0.5))
-          drop-shadow(0 0 7px rgba(56, 189, 248, 0.4));
 }
 
-@media (max-width: 900px) {
-  .sidebar {
-    width: 205px;
-    padding: 24px 13px;
-  }
-
-  .content {
-    padding: 28px 22px;
-  }
-
-  .topbar {
-    padding: 16px 22px;
-  }
-}
-
-@media (max-width: 650px) {
-  .studio {
-    display: block;
-  }
-
-  .sidebar {
-    width: 100%;
-    min-height: auto;
-    padding: 15px 17px;
-    border-right: 0;
-    border-bottom: 1px solid rgba(105, 130, 175, 0.16);
-  }
-
-  .brand {
-    margin-bottom: 17px;
-  }
-
-  .navigation {
-    flex-direction: row;
-    overflow-x: auto;
-    padding-bottom: 5px;
-  }
-
-  .navLabel,
-  .sidebarBottom {
-    display: none;
-  }
-
-  .navItem {
-    flex: 0 0 auto;
-    padding: 10px 12px;
-    font-size: 11px;
-  }
-
-  .topbar {
-    min-height: 65px;
-    padding: 13px 17px;
-  }
-
-  .content {
-    padding: 25px 15px;
-  }
-
-  .heading {
-    flex-direction: column;
-  }
-
-  .pairingGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .statsGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .connectionCard,
-  .historyCard {
-    padding: 17px;
-  }
-}
-
+/* Respect reduced-motion preferences */
 @media (prefers-reduced-motion: reduce) {
-  .studio *,
-  .studio *::before,
-  .studio *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
+  .sidebar::before,
+  .navItem::before,
+  .profile::before,
+  .statusBadge::before,
+  .connectionCard::before,
+  .secureBadge::before,
+  .pairingPanel::before,
+  .qrFrame::before,
+  .phoneInput::before,
+  .generateButton::before,
+  .generatedCode::before,
+  .statCard::before,
+  .historyCard::before,
+  .historyCount::before,
+  .emptyHistory::before,
+  .disconnectButton::before {
+    animation: none;
+    opacity: 0;
   }
 }
