@@ -18,6 +18,8 @@
   overflow: hidden;
 }
 
+/* Sidebar */
+
 .sidebar {
   width: 250px;
   min-height: 100vh;
@@ -48,8 +50,8 @@
   box-shadow: 0 0 24px rgba(139, 92, 246, 0.3);
 }
 
-.brand h2 {
-  margin: 0;
+.brand strong {
+  display: block;
   font-size: 19px;
   letter-spacing: 1px;
 }
@@ -84,7 +86,9 @@
   border: 1px solid rgba(85, 105, 145, 0.25);
   border-radius: 11px;
   color: #91a1ba;
+  background: transparent;
   font-size: 13px;
+  cursor: pointer;
   transition: 0.25s ease;
   text-decoration: none;
   position: relative;
@@ -104,6 +108,15 @@
   font-size: 11px;
 }
 
+.sidebarBottom strong {
+  display: block;
+  margin-top: 7px;
+  margin-left: 15px;
+  color: var(--teal);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
 .onlineDot {
   display: inline-block;
   width: 7px;
@@ -113,6 +126,8 @@
   margin-right: 8px;
   box-shadow: 0 0 10px #35e5ad;
 }
+
+/* Main layout */
 
 .mainContent {
   flex: 1;
@@ -134,7 +149,7 @@
   font-size: 13px;
 }
 
-.breadcrumb strong {
+.topbar > div:first-child > strong {
   color: #fff;
 }
 
@@ -166,6 +181,8 @@
   padding: 38px;
   margin: auto;
 }
+
+/* Dashboard heading */
 
 .heading {
   display: flex;
@@ -206,6 +223,8 @@
   position: relative;
   isolation: isolate;
 }
+
+/* Connection card */
 
 .connectionCard,
 .historyCard {
@@ -259,6 +278,8 @@
   isolation: isolate;
 }
 
+/* Pairing panels */
+
 .pairingGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -289,6 +310,15 @@
   letter-spacing: 1px;
 }
 
+.codeTag {
+  color: var(--teal);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+/* QR display */
+
 .qrFrame {
   width: min(100%, 220px);
   aspect-ratio: 1;
@@ -303,16 +333,41 @@
   isolation: isolate;
 }
 
+.qrCode {
+  display: block;
+  width: 100%;
+  max-width: 190px;
+  height: auto;
+}
+
 .qrPlaceholder {
   width: 100%;
   height: 100%;
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 10px;
   color: #1e293b;
   background: #f1f5f9;
   text-align: center;
   font-size: 12px;
   border-radius: 7px;
+}
+
+.qrPlaceholder span {
+  font-size: 30px;
+  color: #64748b;
+}
+
+.qrPlaceholder strong {
+  font-size: 11px;
+}
+
+.qrPlaceholder small {
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.5;
 }
 
 .helperText {
@@ -322,12 +377,7 @@
   text-align: center;
 }
 
-.codeTag {
-  color: var(--teal);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1px;
-}
+/* Phone input */
 
 .inputLabel {
   display: block;
@@ -340,6 +390,9 @@
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   border: 1px solid rgba(85, 105, 145, 0.35);
   border-radius: 10px;
   outline: none;
@@ -350,13 +403,38 @@
   isolation: isolate;
 }
 
-.phoneInput:focus {
+.phoneInput:focus-within {
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.13);
 }
 
-.phoneInput::placeholder {
+.phoneInput > span {
+  color: var(--teal);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.phoneInput input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  color: #fff;
+  background: transparent;
+  font: inherit;
+}
+
+.phoneInput input::placeholder {
   color: #65758e;
 }
+
+.phoneInput input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Buttons */
 
 .generateButton {
   width: 100%;
@@ -384,6 +462,30 @@
   cursor: not-allowed;
 }
 
+.disconnectButton {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgba(85, 105, 145, 0.25);
+  border-radius: 9px;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.08);
+  font-size: 11px;
+  cursor: pointer;
+  position: relative;
+  isolation: isolate;
+}
+
+.disconnectButton:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.15);
+}
+
+.disconnectButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* Pairing code */
+
 .generatedCode {
   min-height: 48px;
   margin-top: 14px;
@@ -401,9 +503,83 @@
   isolation: isolate;
 }
 
+.generatedCode span {
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.generatedCode strong {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.generatedCode small {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Pairing status and feedback */
+
+.pairingControls {
+  margin-top: 18px;
+  padding-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-top: 1px solid rgba(85, 105, 145, 0.2);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.pairingControls strong {
+  color: var(--teal);
+}
+
+.actionMessage {
+  margin-bottom: 16px;
+  padding: 13px 16px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 10px;
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.18);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.successMessage {
+  border-color: rgba(66, 232, 197, 0.3);
+  color: var(--teal);
+  background: rgba(66, 232, 197, 0.07);
+}
+
+/* Account overview */
+
 .sectionTitle {
   margin: 32px 0 17px;
   font-size: 16px;
+}
+
+.sectionTitle > span {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--teal);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.sectionTitle h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 17px;
 }
 
 .statsGrid {
@@ -420,22 +596,33 @@
   background: var(--panel);
 }
 
+.statCard > span {
+  color: #9aaac2;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
 .statCard small {
   display: block;
+  margin-top: 7px;
   color: var(--muted);
   font-size: 11px;
+  line-height: 1.5;
 }
 
 .statCard strong {
   display: block;
   margin-top: 13px;
   font-size: 20px;
+  overflow-wrap: anywhere;
 }
 
 .disconnected {
   color: #fbbf24;
-  font-size: 12px;
+  font-size: 12px !important;
 }
+
+/* Session history */
 
 .historyCard {
   margin-top: 20px;
@@ -447,6 +634,14 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 20px;
+}
+
+.historyHeading > div > span {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--teal);
+  font-size: 10px;
+  letter-spacing: 1.5px;
 }
 
 .historyHeading h2 {
@@ -461,6 +656,7 @@
   color: #b9a0ff;
   background: rgba(168, 85, 247, 0.1);
   font-size: 10px;
+  white-space: nowrap;
   position: relative;
   isolation: isolate;
 }
@@ -476,29 +672,84 @@
   line-height: 1.8;
 }
 
-.disconnectButton {
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid rgba(85, 105, 145, 0.25);
-  border-radius: 9px;
-  color: #fca5a5;
-  background: rgba(239, 68, 68, 0.08);
-  font-size: 11px;
-  cursor: not-allowed;
-  opacity: 0.6;
-  position: relative;
-  isolation: isolate;
+.emptyHistory > span {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 24px;
 }
+
+.emptyHistory strong {
+  display: block;
+  color: var(--text);
+}
+
+.emptyHistory small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+}
+
+.sessionList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sessionRow {
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+  border: 1px solid rgba(85, 105, 145, 0.22);
+  border-radius: 12px;
+  background: rgba(5, 12, 27, 0.45);
+}
+
+.sessionMeta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.sessionMeta strong {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.sessionMeta small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.sessionMeta span {
+  color: var(--teal);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* Footer */
 
 .footer {
   padding: 25px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
   color: #65758e;
   text-align: center;
   font-size: 10px;
 }
 
-/* Lightweight travelling neon effect.
-   Only small UI elements use this animation. */
+.footer span {
+  color: #9aaac2;
+}
+
+/* Travelling neon border animation */
 
 @property --neon-angle {
   syntax: "<angle>";
@@ -510,12 +761,14 @@
   from {
     --neon-angle: 0deg;
   }
+
   to {
     --neon-angle: 360deg;
   }
 }
 
-/* Small elements only */
+/* Individual small UI elements */
+
 .navItem::before,
 .profile::before,
 .statusBadge::before,
@@ -558,7 +811,8 @@
   z-index: -1;
 }
 
-/* Keep large panels completely static */
+/* Keep large panels static */
+
 .connectionCard,
 .pairingPanel,
 .statCard,
@@ -567,7 +821,8 @@
   animation: none;
 }
 
-/* Keep all text clear and readable */
+/* Readability */
+
 .studio,
 .studio * {
   text-shadow: none;
@@ -587,7 +842,16 @@
   opacity: 1;
 }
 
-/* Mobile layout */
+/* Focus accessibility */
+
+.studio button:focus-visible,
+.studio input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
+/* Tablet layout */
+
 @media (max-width: 900px) {
   .sidebar {
     width: 205px;
@@ -602,6 +866,8 @@
     padding: 18px 24px;
   }
 }
+
+/* Mobile layout */
 
 @media (max-width: 680px) {
   .studio {
@@ -662,7 +928,35 @@
   }
 }
 
-/* Accessibility */
+@media (max-width: 480px) {
+  .sessionRow {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pairingControls {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .cardHeading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .profile {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+
+  .historyHeading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* Reduced motion accessibility */
+
 @media (prefers-reduced-motion: reduce) {
   .navItem::before,
   .profile::before,
