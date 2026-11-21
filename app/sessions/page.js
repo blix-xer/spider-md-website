@@ -31,15 +31,42 @@ function formatDate(value) {
 
   const date = new Date(value);
 
-  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  if (Number.isNaN(date.getTime())) {
+    return "Date unavailable";
+  }
 
   return date.toLocaleString();
 }
 
+function normalizeStatus(status) {
+  return String(status || "").toLowerCase();
+}
+
 function isTerminal(status) {
-  return ["connected", "failed", "cancelled", "expired", "closed"].includes(
-    String(status || "").toLowerCase()
-  );
+  return [
+    "connected",
+    "failed",
+    "cancelled",
+    "expired",
+    "closed",
+    "logged_out",
+    "disconnected",
+  ].includes(normalizeStatus(status));
+}
+
+function normalizePairing(result) {
+  return {
+    attemptId: result?.attemptId || null,
+    method: result?.method || null,
+    status: normalizeStatus(result?.status) || "starting",
+    qr: result?.qr || null,
+    pairingCode: result?.pairingCode || null,
+    sessionId: result?.sessionId || null,
+    whatsappJid: result?.whatsappJid || null,
+    error: result?.error || null,
+    createdAt: result?.createdAt || null,
+    updatedAt: result?.updatedAt || null,
+  };
 }
 
 export default function SessionStudio() {
@@ -64,9 +91,13 @@ export default function SessionStudio() {
   const refreshSessions = useCallback(async () => {
     const result = await requestApi("/api/auth/sessions");
 
-    setSessions(Array.isArray(result.sessions) ? result.sessions : []);
+    const updatedSessions = Array.isArray(result.sessions)
+      ? result.sessions
+      : [];
 
-    return result.sessions || [];
+    setSessions(updatedSessions);
+
+    return updatedSessions;
   }, []);
 
   useEffect(() => {
@@ -77,10 +108,14 @@ export default function SessionStudio() {
         await refreshSessions();
       } catch (err) {
         if (mounted) {
-          setError(err.message || "Unable to load session history.");
+          setError(
+            err.message || "Unable to load session history."
+          );
         }
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted) {
+          setLoading(false);
+        }
       }
     }
 
@@ -91,60 +126,108 @@ export default function SessionStudio() {
     };
   }, [refreshSessions]);
 
-  // Poll the Session Service while a pairing attempt is active.
+  /*
+   * Poll one pairing attempt until it reaches a terminal state.
+   * The effect intentionally depends on attemptId only, so status
+   * updates do not repeatedly restart the polling interval.
+   */
   useEffect(() => {
-    if (!pairing?.attemptId || isTerminal(pairing.status)) return;
+    const attemptId = pairing?.attemptId;
+
+    if (!attemptId || isTerminal(pairing.status)) {
+      return;
+    }
 
     let active = true;
     let polling = false;
+    let finished = false;
+    let timer = null;
 
     async function checkPairing() {
-      if (polling) return;
+      if (!active || polling || finished) {
+        return;
+      }
 
       polling = true;
 
       try {
         const result = await requestApi(
           `/api/auth/sessions?attemptId=${encodeURIComponent(
-            pairing.attemptId
+            attemptId
           )}`
         );
 
-        if (!active || !result.pairing) return;
+        if (!active || !result?.pairing) {
+          return;
+        }
+
+        const updatedPairing = normalizePairing(result.pairing);
+
+        if (updatedPairing.attemptId !== attemptId) {
+          return;
+        }
 
         setPairing((current) => {
-          if (current?.attemptId !== pairing.attemptId) return current;
+          if (current?.attemptId !== attemptId) {
+            return current;
+          }
 
           return {
             ...current,
-            ...result.pairing,
+            ...updatedPairing,
           };
         });
 
-        if (result.pairing.status === "connected") {
+        const status = updatedPairing.status;
+
+        if (status === "connected") {
+          finished = true;
+
           setNotice("WhatsApp connected successfully.");
           setError("");
+
+          if (timer) {
+            clearInterval(timer);
+          }
 
           try {
             await refreshSessions();
           } catch (err) {
-            console.error("[SESSION STUDIO] History refresh:", err);
+            console.error(
+              "[SESSION STUDIO] History refresh:",
+              err
+            );
           }
+
+          return;
         }
 
-        if (
-          ["failed", "expired", "cancelled"].includes(
-            String(result.pairing.status || "").toLowerCase()
-          )
-        ) {
-          setError(
-            result.pairing.error ||
-              `Pairing ${result.pairing.status}.`
-          );
+        if (isTerminal(status)) {
+          finished = true;
+
+          if (timer) {
+            clearInterval(timer);
+          }
+
+          if (status !== "cancelled") {
+            setError(
+              updatedPairing.error ||
+                `Pairing ${status.replace("_", " ")}.`
+            );
+          }
+
+          return;
+        }
+
+        if (updatedPairing.error) {
+          setError(updatedPairing.error);
         }
       } catch (err) {
         if (active) {
-          console.error("[SESSION STUDIO] Pairing status:", err);
+          console.error(
+            "[SESSION STUDIO] Pairing status:",
+            err
+          );
         }
       } finally {
         polling = false;
@@ -153,13 +236,16 @@ export default function SessionStudio() {
 
     checkPairing();
 
-    const timer = setInterval(checkPairing, 2000);
+    timer = setInterval(checkPairing, 2000);
 
     return () => {
       active = false;
-      clearInterval(timer);
+
+      if (timer) {
+        clearInterval(timer);
+      }
     };
-  }, [pairing?.attemptId, pairing?.status, refreshSessions]);
+  }, [pairing?.attemptId, refreshSessions]);
 
   async function startPairing(action, extra = {}) {
     if (busy) return;
@@ -170,25 +256,36 @@ export default function SessionStudio() {
     setPairing(null);
 
     try {
-      const result = await requestApi("/api/auth/sessions", {
-        method: "POST",
-        body: JSON.stringify({
-          action,
-          ...extra,
-        }),
-      });
+      const result = await requestApi(
+        "/api/auth/sessions",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            action,
+            ...extra,
+          }),
+        }
+      );
 
-      setPairing(result);
+      const newPairing = normalizePairing(result);
 
-      if (result.status) {
-        setNotice(
-          action === "start-qr"
-            ? "QR pairing started. Waiting for your WhatsApp QR code."
-            : "Phone pairing started. Waiting for your pairing code."
+      if (!newPairing.attemptId) {
+        throw new Error(
+          "The Session Service did not return a pairing attempt ID."
         );
       }
+
+      setPairing(newPairing);
+
+      setNotice(
+        action === "start-qr"
+          ? "QR pairing started. Waiting for your WhatsApp QR code."
+          : "Phone pairing started. Waiting for your pairing code."
+      );
     } catch (err) {
-      setError(err.message || "Unable to start pairing.");
+      setError(
+        err.message || "Unable to start pairing."
+      );
     } finally {
       setBusy(false);
     }
@@ -202,22 +299,41 @@ export default function SessionStudio() {
     setNotice("");
 
     try {
-      await requestApi("/api/auth/sessions", {
-        method: "POST",
-        body: JSON.stringify({
-          action: "cancel-pairing",
-          attemptId: pairing.attemptId,
-        }),
-      });
+      const result = await requestApi(
+        "/api/auth/sessions",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            action: "cancel-pairing",
+            attemptId: pairing.attemptId,
+          }),
+        }
+      );
 
-      setPairing((current) => ({
-        ...current,
-        status: "cancelled",
-      }));
+      if (result.cancelled !== true) {
+        throw new Error(
+          "The pairing attempt could not be cancelled. It may already be connected or finished."
+        );
+      }
+
+      setPairing((current) => {
+        if (current?.attemptId !== pairing.attemptId) {
+          return current;
+        }
+
+        return {
+          ...current,
+          status: "cancelled",
+          qr: null,
+          pairingCode: null,
+        };
+      });
 
       setNotice("Pairing attempt cancelled.");
     } catch (err) {
-      setError(err.message || "Unable to cancel pairing.");
+      setError(
+        err.message || "Unable to cancel pairing."
+      );
     } finally {
       setBusy(false);
     }
@@ -237,19 +353,24 @@ export default function SessionStudio() {
     setNotice("");
 
     try {
-      await requestApi("/api/auth/sessions", {
-        method: "POST",
-        body: JSON.stringify({
-          action: "revoke-session",
-          sessionId,
-        }),
-      });
+      await requestApi(
+        "/api/auth/sessions",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            action: "revoke-session",
+            sessionId,
+          }),
+        }
+      );
 
       await refreshSessions();
 
       setNotice("WhatsApp session disconnected.");
     } catch (err) {
-      setError(err.message || "Unable to disconnect this session.");
+      setError(
+        err.message || "Unable to disconnect this session."
+      );
     } finally {
       setBusy(false);
     }
@@ -371,7 +492,7 @@ export default function SessionStudio() {
                 </div>
 
                 <div className={styles.qrFrame}>
-                  {pairing?.qr ? (
+                  {pairing?.qr && !isTerminal(pairing.status) ? (
                     <QRCodeSVG
                       value={pairing.qr}
                       size={190}
@@ -435,7 +556,9 @@ export default function SessionStudio() {
                     value={phone}
                     onChange={(event) =>
                       setPhone(
-                        event.target.value.replace(/\D/g, "").slice(0, 15)
+                        event.target.value
+                          .replace(/\D/g, "")
+                          .slice(0, 10)
                       )
                     }
                     aria-label="WhatsApp phone number"
@@ -449,7 +572,7 @@ export default function SessionStudio() {
                   disabled={
                     busy ||
                     Boolean(activeAttempt) ||
-                    phone.length < 6
+                    phone.length !== 10
                   }
                   onClick={() =>
                     startPairing("start-phone", {
@@ -477,8 +600,8 @@ export default function SessionStudio() {
                 </div>
 
                 <p className={styles.helperText}>
-                  Enter your phone number, including the country code
-                  shown above, to request a WhatsApp pairing code.
+                  Enter your 10-digit phone number. The +91 country
+                  prefix is added automatically.
                 </p>
               </div>
             </div>
@@ -487,7 +610,9 @@ export default function SessionStudio() {
               <div className={styles.pairingControls}>
                 <span>
                   PAIRING STATUS:{" "}
-                  <strong>{String(pairing.status || "pending").toUpperCase()}</strong>
+                  <strong>
+                    {String(pairing.status || "pending").toUpperCase()}
+                  </strong>
                 </span>
 
                 {activeAttempt && (
@@ -609,3 +734,4 @@ export default function SessionStudio() {
     </main>
   );
 }
+
