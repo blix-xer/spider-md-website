@@ -81,11 +81,14 @@
   align-items: center;
   gap: 13px;
   padding: 13px 14px;
+  border: 1px solid rgba(85, 105, 145, 0.25);
   border-radius: 11px;
   color: #91a1ba;
   font-size: 13px;
   transition: 0.25s ease;
   text-decoration: none;
+  position: relative;
+  isolation: isolate;
 }
 
 .navItem:hover,
@@ -140,9 +143,12 @@
   align-items: center;
   gap: 11px;
   padding: 7px 12px;
+  border: 1px solid rgba(85, 105, 145, 0.3);
   border-radius: 12px;
   background: rgba(18, 29, 51, 0.8);
   font-size: 12px;
+  position: relative;
+  isolation: isolate;
 }
 
 .avatar {
@@ -191,19 +197,23 @@
 
 .statusBadge {
   padding: 9px 13px;
+  border: 1px solid rgba(85, 105, 145, 0.3);
   border-radius: 30px;
   color: #fbbf24;
   background: rgba(251, 191, 36, 0.08);
   font-size: 11px;
   white-space: nowrap;
+  position: relative;
+  isolation: isolate;
 }
 
 .connectionCard,
 .historyCard {
   padding: 25px;
+  border: 1px solid rgba(85, 105, 145, 0.28);
   border-radius: 18px;
   background: var(--panel);
-  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.17);
+  box-shadow: 0 18px 35px rgba(0, 0, 0, 0.14);
 }
 
 .cardHeading {
@@ -239,11 +249,14 @@
 
 .secureBadge {
   padding: 8px 11px;
+  border: 1px solid rgba(85, 105, 145, 0.25);
   border-radius: 30px;
   color: var(--teal);
   font-size: 10px;
   background: rgba(66, 232, 197, 0.07);
   white-space: nowrap;
+  position: relative;
+  isolation: isolate;
 }
 
 .pairingGrid {
@@ -255,6 +268,7 @@
 .pairingPanel {
   min-width: 0;
   padding: 21px;
+  border: 1px solid rgba(85, 105, 145, 0.25);
   border-radius: 15px;
   background: var(--panel-soft);
 }
@@ -282,8 +296,11 @@
   display: grid;
   place-items: center;
   padding: 12px;
+  border: 1px solid rgba(85, 105, 145, 0.25);
   border-radius: 14px;
   background: #fff;
+  position: relative;
+  isolation: isolate;
 }
 
 .qrPlaceholder {
@@ -323,11 +340,14 @@
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
+  border: 1px solid rgba(85, 105, 145, 0.35);
   border-radius: 10px;
   outline: none;
   color: #fff;
   background: rgba(5, 12, 27, 0.85);
   font-size: 14px;
+  position: relative;
+  isolation: isolate;
 }
 
 .phoneInput:focus {
@@ -342,18 +362,21 @@
   width: 100%;
   min-height: 47px;
   margin-top: 14px;
+  border: 1px solid rgba(85, 105, 145, 0.25);
   border-radius: 10px;
   color: #fff;
   background: linear-gradient(100deg, #7c3aed, #2563eb);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: 0.25s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+  isolation: isolate;
 }
 
 .generateButton:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(99, 102, 241, 0.28);
+  box-shadow: 0 6px 15px rgba(99, 102, 241, 0.2);
 }
 
 .generateButton:disabled {
@@ -367,12 +390,15 @@
   padding: 13px;
   display: grid;
   place-items: center;
+  border: 1px solid rgba(85, 105, 145, 0.3);
   border-radius: 10px;
   color: var(--teal);
   background: rgba(66, 232, 197, 0.06);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 3px;
+  position: relative;
+  isolation: isolate;
 }
 
 .sectionTitle {
@@ -389,6 +415,7 @@
 .statCard {
   min-width: 0;
   padding: 20px;
+  border: 1px solid rgba(85, 105, 145, 0.28);
   border-radius: 15px;
   background: var(--panel);
 }
@@ -429,14 +456,18 @@
 
 .historyCount {
   padding: 6px 10px;
+  border: 1px solid rgba(85, 105, 145, 0.25);
   border-radius: 20px;
   color: #b9a0ff;
   background: rgba(168, 85, 247, 0.1);
   font-size: 10px;
+  position: relative;
+  isolation: isolate;
 }
 
 .emptyHistory {
   padding: 28px 15px;
+  border: 1px solid rgba(85, 105, 145, 0.22);
   border-radius: 12px;
   color: var(--muted);
   background: rgba(5, 12, 27, 0.45);
@@ -448,12 +479,15 @@
 .disconnectButton {
   min-height: 40px;
   padding: 0 16px;
+  border: 1px solid rgba(85, 105, 145, 0.25);
   border-radius: 9px;
   color: #fca5a5;
   background: rgba(239, 68, 68, 0.08);
   font-size: 11px;
   cursor: not-allowed;
   opacity: 0.6;
+  position: relative;
+  isolation: isolate;
 }
 
 .footer {
@@ -463,42 +497,9 @@
   font-size: 10px;
 }
 
-.phoneInput::before,
-.generateButton::before,
-.generatedCode::before,
-.statCard::before,
-.historyCard::before,
-.historyCount::before,
-.emptyHistory::before,
-.disconnectButton::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  z-index: -1;
-  border-radius: inherit;
-  padding: 1px;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    transparent 215deg,
-    #a855f7 255deg,
-    #38bdf8 285deg,
-    #a855f7 315deg,
-    transparent 350deg,
-    transparent 360deg
-  );
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  animation: neonTravel 5s linear infinite;
-  pointer-events: none;
-}
+/* Lightweight travelling neon effect.
+   Only small UI elements use this animation. */
 
-/* SPIDER-MD — Travelling Neon Beam Border Animation */
-
-/* Animate the gradient angle, not the element or its border */
 @property --neon-angle {
   syntax: "<angle>";
   initial-value: 0deg;
@@ -514,68 +515,22 @@
   }
 }
 
-/* Every bordered element gets its own independent beam */
-.sidebar,
-.navItem,
-.profile,
-.statusBadge,
-.connectionCard,
-.secureBadge,
-.pairingPanel,
-.qrFrame,
-.phoneInput,
-.generateButton,
-.generatedCode,
-.statCard,
-.historyCard,
-.historyCount,
-.emptyHistory,
-.disconnectButton {
-  position: relative;
-  isolation: isolate;
-}
-
-/* Keep the original dark border visible */
-.navItem,
-.profile,
-.statusBadge,
-.connectionCard,
-.secureBadge,
-.pairingPanel,
-.phoneInput,
-.generateButton,
-.generatedCode,
-.statCard,
-.historyCard,
-.historyCount,
-.emptyHistory,
-.disconnectButton {
-  border-color: rgba(85, 105, 145, 0.35);
-}
-
-/* The moving light is drawn only over the border area */
-.sidebar::before,
+/* Small elements only */
 .navItem::before,
 .profile::before,
 .statusBadge::before,
-.connectionCard::before,
 .secureBadge::before,
-.pairingPanel::before,
 .qrFrame::before,
 .phoneInput::before,
 .generateButton::before,
 .generatedCode::before,
-.statCard::before,
-.historyCard::before,
 .historyCount::before,
-.emptyHistory::before,
 .disconnectButton::before {
   content: "";
   position: absolute;
-  inset: -1.5px;
-  padding: 1.5px;
+  inset: -1px;
+  padding: 1px;
   border-radius: inherit;
-
   background: conic-gradient(
     from var(--neon-angle),
     transparent 0deg,
@@ -598,44 +553,21 @@
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
 
-  animation: spiderNeonBeam 12s linear infinite;
+  animation: spiderNeonBeam 8s linear infinite;
   pointer-events: none;
-  z-index: 2;
+  z-index: -1;
 }
 
-/* Soft glow follows the travelling light */
-.connectionCard::before,
-.pairingPanel::before,
-.statCard::before,
-.historyCard::before,
-.qrFrame::before {
-  filter:
-    drop-shadow(0 0 3px #a855f7)
-    drop-shadow(0 0 5px #38bdf8);
+/* Keep large panels completely static */
+.connectionCard,
+.pairingPanel,
+.statCard,
+.historyCard,
+.emptyHistory {
+  animation: none;
 }
 
-.phoneInput::before,
-.generateButton::before,
-.generatedCode::before,
-.emptyHistory::before,
-.disconnectButton::before {
-  filter:
-    drop-shadow(0 0 4px #a855f7)
-    drop-shadow(0 0 6px #38bdf8);
-}
-
-/* Smaller elements get a subtle glow */
-.navItem::before,
-.profile::before,
-.statusBadge::before,
-.secureBadge::before,
-.historyCount::before {
-  filter:
-    drop-shadow(0 0 3px #a855f7)
-    drop-shadow(0 0 3px #38bdf8);
-}
-
-/* Text stays fully visible and unaffected by the animation */
+/* Keep all text clear and readable */
 .studio,
 .studio * {
   text-shadow: none;
@@ -655,25 +587,99 @@
   opacity: 1;
 }
 
-/* Respect reduced-motion preferences */
+/* Mobile layout */
+@media (max-width: 900px) {
+  .sidebar {
+    width: 205px;
+    padding: 24px 13px;
+  }
+
+  .content {
+    padding: 28px 22px;
+  }
+
+  .topbar {
+    padding: 18px 24px;
+  }
+}
+
+@media (max-width: 680px) {
+  .studio {
+    display: block;
+  }
+
+  .sidebar {
+    width: 100%;
+    min-height: auto;
+    padding: 15px;
+    border-right: none;
+    border-bottom: 1px solid rgba(105, 130, 175, 0.16);
+  }
+
+  .brand {
+    margin-bottom: 18px;
+  }
+
+  .navigation {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .navItem {
+    padding: 10px 12px;
+  }
+
+  .sidebarBottom {
+    margin-top: 16px;
+    padding-top: 10px;
+  }
+
+  .topbar {
+    min-height: 65px;
+    padding: 14px 18px;
+  }
+
+  .content {
+    padding: 24px 16px;
+  }
+
+  .heading {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .pairingGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .statsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .connectionCard,
+  .historyCard {
+    padding: 18px;
+  }
+}
+
+/* Accessibility */
 @media (prefers-reduced-motion: reduce) {
-  .sidebar::before,
   .navItem::before,
   .profile::before,
   .statusBadge::before,
-  .connectionCard::before,
   .secureBadge::before,
-  .pairingPanel::before,
   .qrFrame::before,
   .phoneInput::before,
   .generateButton::before,
   .generatedCode::before,
-  .statCard::before,
-  .historyCard::before,
   .historyCount::before,
-  .emptyHistory::before,
   .disconnectButton::before {
     animation: none;
     opacity: 0;
+  }
+
+  .generateButton,
+  .navItem {
+    transition: none;
   }
 }
