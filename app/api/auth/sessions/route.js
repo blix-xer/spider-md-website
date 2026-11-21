@@ -1,11 +1,12 @@
 
 import { NextResponse } from "next/server";
+
 import { getWebsiteUser } from "../../../../lib/websiteSession.js";
 import { callSessionService } from "../../../../lib/sessionServiceClient.js";
 
 export const dynamic = "force-dynamic";
 
-function json(data, status = 200) {
+function jsonResponse(data, status = 200) {
     return NextResponse.json(data, {
         status,
         headers: {
@@ -14,18 +15,38 @@ function json(data, status = 200) {
     });
 }
 
-async function getAuthenticatedUser() {
-    return await getWebsiteUser();
+function getErrorStatus(error) {
+    const status = Number(error?.status);
+
+    if (
+        Number.isInteger(status) &&
+        status >= 400 &&
+        status <= 599
+    ) {
+        return status;
+    }
+
+    return 502;
 }
 
-// Load session history or one pairing attempt's status.
+function getErrorMessage(error, fallback) {
+    if (
+        typeof error?.message === "string" &&
+        error.message.trim()
+    ) {
+        return error.message;
+    }
+
+    return fallback;
+}
+
 export async function GET(request) {
     try {
-        const user = await getAuthenticatedUser();
+        const user = await getWebsiteUser();
 
         if (!user) {
-            return json(
-                { status: false, error: "Authentication required." },
+            return jsonResponse(
+                { error: "Authentication required." },
                 401
             );
         }
@@ -33,34 +54,51 @@ export async function GET(request) {
         const { searchParams } = new URL(request.url);
         const attemptId = searchParams.get("attemptId");
 
-        const endpoint = attemptId
-            ? `/api/sessions/pair/${encodeURIComponent(attemptId)}`
-            : "/api/sessions";
+        let endpoint = "/api/sessions";
 
-        const result = await callSessionService(user.id, endpoint);
+        if (attemptId !== null) {
+            if (!/^[a-f0-9]{48}$/.test(attemptId)) {
+                return jsonResponse(
+                    { error: "Invalid pairing attempt ID." },
+                    400
+                );
+            }
 
-        return json(result);
+            endpoint =
+                `/api/sessions/pair/${encodeURIComponent(attemptId)}`;
+        }
+
+        const result = await callSessionService(
+            user.id,
+            endpoint
+        );
+
+        return jsonResponse(result);
     } catch (error) {
-        console.error("[SESSION API] GET failed:", error);
+        console.error(
+            "[WEBSITE SESSIONS] GET failed:",
+            error.message
+        );
 
-        return json(
+        return jsonResponse(
             {
-                status: false,
-                error: error.message || "Unable to retrieve WhatsApp sessions."
+                error: getErrorMessage(
+                    error,
+                    "Unable to retrieve WhatsApp sessions."
+                )
             },
-            502
+            getErrorStatus(error)
         );
     }
 }
 
-// Start, cancel, or revoke a session.
 export async function POST(request) {
     try {
-        const user = await getAuthenticatedUser();
+        const user = await getWebsiteUser();
 
         if (!user) {
-            return json(
-                { status: false, error: "Authentication required." },
+            return jsonResponse(
+                { error: "Authentication required." },
                 401
             );
         }
@@ -70,84 +108,89 @@ export async function POST(request) {
         try {
             body = await request.json();
         } catch {
-            return json(
-                { status: false, error: "Invalid request body." },
+            return jsonResponse(
+                { error: "Invalid JSON request body." },
                 400
             );
         }
 
-        if (!body || typeof body.action !== "string") {
-            return json(
-                { status: false, error: "An action is required." },
+        if (
+            !body ||
+            typeof body !== "object" ||
+            Array.isArray(body)
+        ) {
+            return jsonResponse(
+                { error: "Invalid request body." },
                 400
             );
         }
+
+        const { action } = body;
 
         let endpoint;
-        let serviceBody = {};
+        let serviceBody;
 
-        switch (body.action) {
-            case "start-qr":
+        switch (action) {
+            case "start-qr": {
                 endpoint = "/api/sessions/pair/qr";
+                serviceBody = {};
                 break;
+            }
 
-            case "start-phone":
-                if (
-                    typeof body.phoneNumber !== "string" ||
-                    !/^\+?[0-9\s()-]{8,22}$/.test(body.phoneNumber)
-                ) {
-                    return json(
-                        {
-                            status: false,
-                            error: "Enter a valid international phone number."
-                        },
+            case "start-phone": {
+                const phoneNumber = String(
+                    body.phoneNumber ?? ""
+                ).trim();
+
+                if (!/^\+?[0-9\s()-]{8,22}$/.test(phoneNumber)) {
+                    return jsonResponse(
+                        { error: "Invalid phone number." },
                         400
                     );
                 }
 
                 endpoint = "/api/sessions/pair/phone";
-                serviceBody = {
-                    phoneNumber: body.phoneNumber
-                };
+                serviceBody = { phoneNumber };
                 break;
+            }
 
-            case "cancel-pairing":
-                if (
-                    typeof body.attemptId !== "string" ||
-                    !/^[a-f0-9]{48}$/.test(body.attemptId)
-                ) {
-                    return json(
-                        { status: false, error: "Invalid pairing attempt." },
+            case "cancel-pairing": {
+                const attemptId = String(
+                    body.attemptId ?? ""
+                );
+
+                if (!/^[a-f0-9]{48}$/.test(attemptId)) {
+                    return jsonResponse(
+                        { error: "Invalid pairing attempt ID." },
                         400
                     );
                 }
 
                 endpoint = "/api/sessions/pair/cancel";
-                serviceBody = {
-                    attemptId: body.attemptId
-                };
+                serviceBody = { attemptId };
                 break;
+            }
 
-            case "revoke-session":
-                if (
-                    typeof body.sessionId !== "string" ||
-                    !/^Blix:[a-z]{24}$/.test(body.sessionId)
-                ) {
-                    return json(
-                        { status: false, error: "Invalid Session ID." },
+            case "revoke-session": {
+                const sessionId = String(
+                    body.sessionId ?? ""
+                );
+
+                if (!/^Blix:[a-z]{24}$/.test(sessionId)) {
+                    return jsonResponse(
+                        { error: "Invalid session ID." },
                         400
                     );
                 }
 
                 endpoint = "/api/sessions/revoke";
-                serviceBody = {
-                    sessionId: body.sessionId
-                };
+                serviceBody = { sessionId };
                 break;
+            }
 
             default:
-                return json(
-                    { status: false, error: "Unsupported session action." },
+                return jsonResponse(
+                    { error: "Unsupported session action." },
                     400
                 );
         }
@@ -161,16 +204,22 @@ export async function POST(request) {
             }
         );
 
-        return json(result);
+        return jsonResponse(result);
     } catch (error) {
-        console.error("[SESSION API] POST failed:", error);
+        console.error(
+            "[WEBSITE SESSIONS] POST failed:",
+            error.message
+        );
 
-        return json(
+        return jsonResponse(
             {
-                status: false,
-                error: error.message || "Session request failed."
+                error: getErrorMessage(
+                    error,
+                    "Unable to process the WhatsApp session request."
+                )
             },
-            502
+            getErrorStatus(error)
         );
     }
 }
+
