@@ -178,7 +178,27 @@ export default function Home() {
               </>
             );
 
-            return feature.title === "Deploy Anywhere" ? (
+            return feature.title === "Deploy Anywhere" ||
+  feature.title === "Session Manager" ? (
+  <a
+    className={`feature-card ${
+      feature.title === "Deploy Anywhere" ? "deploy-feature-card" : ""
+    }`}
+    href={feature.title === "Deploy Anywhere" ? "/deploy" : "/sessions"}
+    key={feature.number}
+    aria-label={
+      feature.title === "Deploy Anywhere"
+        ? "Explore hosting providers"
+        : "Open Session Manager"
+    }
+  >
+    {content}
+  </a>
+) : (
+  <article className="feature-card" key={feature.number}>
+    {content}
+  </article>
+);
               <a
                 className="feature-card deploy-feature-card"
                 href="/deploy"
