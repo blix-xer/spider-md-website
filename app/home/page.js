@@ -1,3 +1,4 @@
+
 "use client";
 
 const features = [
@@ -178,36 +179,32 @@ export default function Home() {
               </>
             );
 
-            return feature.title === "Deploy Anywhere" ||
-  feature.title === "Session Manager" ? (
-  <a
-    className={`feature-card ${
-      feature.title === "Deploy Anywhere" ? "deploy-feature-card" : ""
-    }`}
-    href={feature.title === "Deploy Anywhere" ? "/deploy" : "/sessions"}
-    key={feature.number}
-    aria-label={
-      feature.title === "Deploy Anywhere"
-        ? "Explore hosting providers"
-        : "Open Session Manager"
-    }
-  >
-    {content}
-  </a>
-) : (
-  <article className="feature-card" key={feature.number}>
-    {content}
-  </article>
-);
-              <a
-                className="feature-card deploy-feature-card"
-                href="/deploy"
-                key={feature.number}
-                aria-label="Explore hosting providers"
-              >
-                {content}
-              </a>
-            ) : (
+            if (
+              feature.title === "Session Manager" ||
+              feature.title === "Deploy Anywhere"
+            ) {
+              const isSessionManager =
+                feature.title === "Session Manager";
+
+              return (
+                <a
+                  className={`feature-card ${
+                    isSessionManager ? "session-feature-card" : "deploy-feature-card"
+                  }`}
+                  href={isSessionManager ? "/sessions" : "/deploy"}
+                  key={feature.number}
+                  aria-label={
+                    isSessionManager
+                      ? "Open Session Manager"
+                      : "Explore hosting providers"
+                  }
+                >
+                  {content}
+                </a>
+              );
+            }
+
+            return (
               <article className="feature-card" key={feature.number}>
                 {content}
               </article>
@@ -664,7 +661,8 @@ export default function Home() {
           transform: translateY(-4px);
         }
 
-        .deploy-feature-card {
+        .deploy-feature-card,
+        .session-feature-card {
           display: block;
           color: inherit;
           text-decoration: none;
@@ -674,6 +672,11 @@ export default function Home() {
         .deploy-feature-card:hover {
           border-color: #a855f7;
           box-shadow: 0 0 25px #9333ea35;
+        }
+
+        .session-feature-card:hover {
+          border-color: #47e6c1;
+          box-shadow: 0 0 25px #47e6c125;
         }
 
         .feature-card-top {
@@ -931,4 +934,3 @@ export default function Home() {
     </main>
   );
 }
-
