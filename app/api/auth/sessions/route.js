@@ -1,7 +1,7 @@
 
 import { NextResponse } from "next/server";
-import { getWebsiteUser } from "@/lib/websiteSession";
-import { callSessionService } from "@/lib/sessionServiceClient";
+import { getWebsiteUser } from "../../../../lib/websiteSession.js";
+import { callSessionService } from "../../../../lib/sessionServiceClient.js";
 
 export async function GET() {
     try {
