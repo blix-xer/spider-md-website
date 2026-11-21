@@ -1,12 +1,58 @@
 
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import styles from "./session-studio.module.css";
+
+async function requestApi(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+  const result = await response.json().catch(() => null);
+
+  if (!response.ok || result?.status === false) {
+    throw new Error(
+      result?.error || "The session request could not be completed."
+    );
+  }
+
+  return result;
+}
+
+function formatDate(value) {
+  if (!value) return "Date unavailable";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+
+  return date.toLocaleString();
+}
+
+function isTerminal(status) {
+  return ["connected", "failed", "cancelled", "expired", "closed"].includes(
+    String(status || "").toLowerCase()
+  );
+}
 
 export default function SessionStudio() {
   const [phone, setPhone] = useState("");
   const [activeTab, setActiveTab] = useState("Dashboard");
+
+  const [sessions, setSessions] = useState([]);
+  const [pairing, setPairing] = useState(null);
+
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const navigation = [
     ["⌂", "Dashboard"],
@@ -14,6 +60,214 @@ export default function SessionStudio() {
     ["⌘", "Plugin Marketplace"],
     ["⚙", "Settings"],
   ];
+
+  const refreshSessions = useCallback(async () => {
+    const result = await requestApi("/api/auth/sessions");
+
+    setSessions(Array.isArray(result.sessions) ? result.sessions : []);
+
+    return result.sessions || [];
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadInitialData() {
+      try {
+        await refreshSessions();
+      } catch (err) {
+        if (mounted) {
+          setError(err.message || "Unable to load session history.");
+        }
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+
+    loadInitialData();
+
+    return () => {
+      mounted = false;
+    };
+  }, [refreshSessions]);
+
+  // Poll the Session Service while a pairing attempt is active.
+  useEffect(() => {
+    if (!pairing?.attemptId || isTerminal(pairing.status)) return;
+
+    let active = true;
+    let polling = false;
+
+    async function checkPairing() {
+      if (polling) return;
+
+      polling = true;
+
+      try {
+        const result = await requestApi(
+          `/api/auth/sessions?attemptId=${encodeURIComponent(
+            pairing.attemptId
+          )}`
+        );
+
+        if (!active || !result.pairing) return;
+
+        setPairing((current) => {
+          if (current?.attemptId !== pairing.attemptId) return current;
+
+          return {
+            ...current,
+            ...result.pairing,
+          };
+        });
+
+        if (result.pairing.status === "connected") {
+          setNotice("WhatsApp connected successfully.");
+          setError("");
+
+          try {
+            await refreshSessions();
+          } catch (err) {
+            console.error("[SESSION STUDIO] History refresh:", err);
+          }
+        }
+
+        if (
+          ["failed", "expired", "cancelled"].includes(
+            String(result.pairing.status || "").toLowerCase()
+          )
+        ) {
+          setError(
+            result.pairing.error ||
+              `Pairing ${result.pairing.status}.`
+          );
+        }
+      } catch (err) {
+        if (active) {
+          console.error("[SESSION STUDIO] Pairing status:", err);
+        }
+      } finally {
+        polling = false;
+      }
+    }
+
+    checkPairing();
+
+    const timer = setInterval(checkPairing, 2000);
+
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [pairing?.attemptId, pairing?.status, refreshSessions]);
+
+  async function startPairing(action, extra = {}) {
+    if (busy) return;
+
+    setBusy(true);
+    setError("");
+    setNotice("");
+    setPairing(null);
+
+    try {
+      const result = await requestApi("/api/auth/sessions", {
+        method: "POST",
+        body: JSON.stringify({
+          action,
+          ...extra,
+        }),
+      });
+
+      setPairing(result);
+
+      if (result.status) {
+        setNotice(
+          action === "start-qr"
+            ? "QR pairing started. Waiting for your WhatsApp QR code."
+            : "Phone pairing started. Waiting for your pairing code."
+        );
+      }
+    } catch (err) {
+      setError(err.message || "Unable to start pairing.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelPairing() {
+    if (!pairing?.attemptId || busy) return;
+
+    setBusy(true);
+    setError("");
+    setNotice("");
+
+    try {
+      await requestApi("/api/auth/sessions", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "cancel-pairing",
+          attemptId: pairing.attemptId,
+        }),
+      });
+
+      setPairing((current) => ({
+        ...current,
+        status: "cancelled",
+      }));
+
+      setNotice("Pairing attempt cancelled.");
+    } catch (err) {
+      setError(err.message || "Unable to cancel pairing.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revokeSession(sessionId) {
+    if (busy) return;
+
+    const confirmed = window.confirm(
+      "Are you sure you want to disconnect this WhatsApp session?"
+    );
+
+    if (!confirmed) return;
+
+    setBusy(true);
+    setError("");
+    setNotice("");
+
+    try {
+      await requestApi("/api/auth/sessions", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "revoke-session",
+          sessionId,
+        }),
+      });
+
+      await refreshSessions();
+
+      setNotice("WhatsApp session disconnected.");
+    } catch (err) {
+      setError(err.message || "Unable to disconnect this session.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const activeAttempt =
+    pairing?.attemptId && !isTerminal(pairing.status);
+
+  const connectedSessions = sessions.filter(
+    (session) => session.status === "active"
+  );
+
+  const connectionLabel =
+    connectedSessions.length > 0
+      ? "● CONNECTED"
+      : activeAttempt
+        ? "● PAIRING"
+        : "● NOT CONNECTED";
 
   return (
     <main className={styles.studio}>
@@ -36,6 +290,7 @@ export default function SessionStudio() {
                 activeTab === label ? styles.active : ""
               }`}
               onClick={() => setActiveTab(label)}
+              type="button"
             >
               <span>{icon}</span>
               {label}
@@ -46,7 +301,7 @@ export default function SessionStudio() {
         <div className={styles.sidebarBottom}>
           <span className={styles.onlineDot} />
           SESSION SERVICE
-          <strong>BACKEND SETUP</strong>
+          <strong>BACKEND CONNECTED</strong>
         </div>
       </aside>
 
@@ -56,6 +311,7 @@ export default function SessionStudio() {
             <span className={styles.breadcrumb}>SPIDER-MD /</span>
             <strong> {activeTab}</strong>
           </div>
+
           <div className={styles.profile}>
             <span className={styles.avatar}>S</span>
             <span>GitHub Account</span>
@@ -73,10 +329,26 @@ export default function SessionStudio() {
                 Connect, monitor and manage your SPIDER-MD WhatsApp session.
               </p>
             </div>
+
             <span className={styles.statusBadge}>
-              ● NOT CONNECTED
+              {connectionLabel}
             </span>
           </div>
+
+          {error && (
+            <div className={styles.actionMessage} role="alert">
+              {error}
+            </div>
+          )}
+
+          {notice && (
+            <div
+              className={`${styles.actionMessage} ${styles.successMessage}`}
+              role="status"
+            >
+              {notice}
+            </div>
+          )}
 
           <div className={styles.connectionCard}>
             <div className={styles.cardHeading}>
@@ -85,7 +357,10 @@ export default function SessionStudio() {
                 <h2>WhatsApp Connection</h2>
                 <p>Choose your preferred connection method.</p>
               </div>
-              <span className={styles.secureBadge}>SECURE CONNECTION</span>
+
+              <span className={styles.secureBadge}>
+                SECURE CONNECTION
+              </span>
             </div>
 
             <div className={styles.pairingGrid}>
@@ -96,15 +371,47 @@ export default function SessionStudio() {
                 </div>
 
                 <div className={styles.qrFrame}>
-                  <div className={styles.qrPlaceholder}>
-                    <span>◈</span>
-                    <strong>QR NOT AVAILABLE</strong>
-                    <small>Waiting for pairing service</small>
-                  </div>
+                  {pairing?.qr ? (
+                    <QRCodeSVG
+                      value={pairing.qr}
+                      size={190}
+                      level="M"
+                      marginSize={2}
+                      bgColor="#ffffff"
+                      fgColor="#080d1b"
+                      className={styles.qrCode}
+                    />
+                  ) : (
+                    <div className={styles.qrPlaceholder}>
+                      <span>◈</span>
+                      <strong>
+                        {activeAttempt
+                          ? "WAITING FOR QR"
+                          : "QR NOT AVAILABLE"}
+                      </strong>
+                      <small>
+                        {activeAttempt
+                          ? "The pairing service is preparing your QR."
+                          : "Start QR pairing to generate a code."}
+                      </small>
+                    </div>
+                  )}
                 </div>
 
+                <button
+                  className={styles.generateButton}
+                  type="button"
+                  disabled={busy || Boolean(activeAttempt)}
+                  onClick={() => startPairing("start-qr")}
+                >
+                  {busy
+                    ? "PLEASE WAIT..."
+                    : "START QR PAIRING ↗"}
+                </button>
+
                 <p className={styles.helperText}>
-                  Your live WhatsApp QR code will appear here.
+                  Open WhatsApp on your phone, select Linked Devices, and
+                  scan the QR code when it appears.
                 </p>
               </div>
 
@@ -123,35 +430,78 @@ export default function SessionStudio() {
                   <input
                     type="tel"
                     inputMode="numeric"
+                    autoComplete="tel-national"
                     placeholder="Enter phone number"
                     value={phone}
                     onChange={(event) =>
-                      setPhone(event.target.value.replace(/\D/g, "").slice(0, 15))
+                      setPhone(
+                        event.target.value.replace(/\D/g, "").slice(0, 15)
+                      )
                     }
                     aria-label="WhatsApp phone number"
+                    disabled={busy || Boolean(activeAttempt)}
                   />
                 </div>
 
                 <button
                   className={styles.generateButton}
                   type="button"
-                  disabled
+                  disabled={
+                    busy ||
+                    Boolean(activeAttempt) ||
+                    phone.length < 6
+                  }
+                  onClick={() =>
+                    startPairing("start-phone", {
+                      phoneNumber: `+91${phone}`,
+                    })
+                  }
                 >
-                  GENERATE PAIRING CODE ↗
+                  {busy
+                    ? "PLEASE WAIT..."
+                    : "GENERATE PAIRING CODE ↗"}
                 </button>
 
                 <div className={styles.generatedCode}>
                   <span>YOUR PAIRING CODE</span>
-                  <strong>•••• ••••</strong>
-                  <small>Available when pairing backend is connected</small>
+
+                  <strong>
+                    {pairing?.pairingCode || "•••• ••••"}
+                  </strong>
+
+                  <small>
+                    {pairing?.pairingCode
+                      ? "Enter this code in WhatsApp Linked Devices."
+                      : "Your code will appear here when generated."}
+                  </small>
                 </div>
 
                 <p className={styles.helperText}>
-                  Enter your number with country code, then generate a real
-                  pairing code when the service is ready.
+                  Enter your phone number, including the country code
+                  shown above, to request a WhatsApp pairing code.
                 </p>
               </div>
             </div>
+
+            {pairing?.attemptId && (
+              <div className={styles.pairingControls}>
+                <span>
+                  PAIRING STATUS:{" "}
+                  <strong>{String(pairing.status || "pending").toUpperCase()}</strong>
+                </span>
+
+                {activeAttempt && (
+                  <button
+                    type="button"
+                    className={styles.disconnectButton}
+                    disabled={busy}
+                    onClick={cancelPairing}
+                  >
+                    CANCEL PAIRING
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           <div className={styles.sectionTitle}>
@@ -162,20 +512,28 @@ export default function SessionStudio() {
           <div className={styles.statsGrid}>
             <div className={styles.statCard}>
               <span>GITHUB PROFILE</span>
-              <strong>Loading profile</strong>
-              <small>Authentication integration pending</small>
+              <strong>Authenticated</strong>
+              <small>Your signed-in GitHub account</small>
             </div>
 
             <div className={styles.statCard}>
               <span>CONNECTION STATUS</span>
-              <strong className={styles.disconnected}>Not Connected</strong>
-              <small>Waiting for WhatsApp pairing</small>
+              <strong className={styles.disconnected}>
+                {connectedSessions.length > 0
+                  ? "Connected"
+                  : activeAttempt
+                    ? "Pairing"
+                    : "Not Connected"}
+              </strong>
+              <small>
+                {connectedSessions.length} active session(s)
+              </small>
             </div>
 
             <div className={styles.statCard}>
               <span>SESSION UPTIME</span>
               <strong>-- : -- : --</strong>
-              <small>No active session</small>
+              <small>Uptime monitoring not yet available</small>
             </div>
           </div>
 
@@ -185,22 +543,61 @@ export default function SessionStudio() {
                 <span>04 / YOUR ACTIVITY</span>
                 <h2>Session History</h2>
               </div>
-              <span className={styles.historyCount}>RECENT SESSIONS</span>
+
+              <span className={styles.historyCount}>
+                {sessions.length} SESSION(S)
+              </span>
             </div>
 
-            <div className={styles.emptyHistory}>
-              <span>◷</span>
-              <strong>No session history loaded</strong>
-              <small>Your previous sessions will appear here.</small>
-            </div>
+            {loading ? (
+              <div className={styles.emptyHistory}>
+                <strong>Loading session history...</strong>
+              </div>
+            ) : sessions.length === 0 ? (
+              <div className={styles.emptyHistory}>
+                <span>◷</span>
+                <strong>No session history</strong>
+                <small>Your previous sessions will appear here.</small>
+              </div>
+            ) : (
+              <div className={styles.sessionList}>
+                {sessions.map((session) => (
+                  <div
+                    className={styles.sessionRow}
+                    key={session.sessionId}
+                  >
+                    <div className={styles.sessionMeta}>
+                      <strong>
+                        {session.whatsappJid || "WhatsApp session"}
+                      </strong>
 
-            <button
-              type="button"
-              className={styles.disconnectButton}
-              disabled
-            >
-              DISCONNECT SESSION
-            </button>
+                      <small>
+                        {session.sessionId || "Session ID unavailable"}
+                      </small>
+
+                      <small>
+                        {formatDate(session.createdAt)}
+                      </small>
+
+                      <span>
+                        {String(session.status || "unknown").toUpperCase()}
+                      </span>
+                    </div>
+
+                    {session.status === "active" && session.sessionId && (
+                      <button
+                        type="button"
+                        className={styles.disconnectButton}
+                        disabled={busy}
+                        onClick={() => revokeSession(session.sessionId)}
+                      >
+                        DISCONNECT
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <footer className={styles.footer}>
