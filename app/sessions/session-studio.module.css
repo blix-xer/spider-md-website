@@ -598,7 +598,7 @@
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
 
-  animation: spiderNeonBeam 4s linear infinite;
+  animation: spiderNeonBeam 12s linear infinite;
   pointer-events: none;
   z-index: 2;
 }
