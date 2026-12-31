@@ -191,7 +191,7 @@ export default function Home() {
                   className={`feature-card ${
                     isSessionManager ? "session-feature-card" : "deploy-feature-card"
                   }`}
-                  href={isSessionManager ? "/sessions" : "/deploy"}
+                  href={isSessionManager ? "https://blix-xer-pairing.onrender.com" : "/deploy"}
                   key={feature.number}
                   aria-label={
                     isSessionManager
@@ -232,9 +232,9 @@ export default function Home() {
             <div><span>03</span> SESSION MANAGEMENT</div>
           </div>
 
-          <span className="coming-soon">
-            SESSION PORTAL — COMING SOON
-          </span>
+          <a className="coming-soon" href="https://blix-xer-pairing.onrender.com">
+            OPEN SESSION PORTAL ↗
+          </a>
         </div>
 
         <div className="session-decoration">
