@@ -117,7 +117,7 @@ export default function DeveloperStudio() {
       return;
     }
     if (selectedFile.language === "javascript") {
-      const opens = (selectedFile.content.match(/[({[]/g) || []).length;
+      const opens = (selectedFile.content.match(/[({\\[]/g) || []).length;
       const closes = (selectedFile.content.match(/[)}\]]/g) || []).length;
       setSavedNotice(
         opens === closes
