@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const starterFiles = [
   {
@@ -61,6 +61,21 @@ export default function DeveloperStudio() {
   const [assistantInput, setAssistantInput] = useState("");
   const [assistantNotice, setAssistantNotice] = useState("");
   const [savedNotice, setSavedNotice] = useState("");
+  const [projectName, setProjectName] = useState("my-spider-plugin");
+  const [projectId, setProjectId] = useState(null);
+  const [savedProjects, setSavedProjects] = useState([]);
+  const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [includeCurrentFile, setIncludeCurrentFile] = useState(false);
+  const [assistantMessages, setAssistantMessages] = useState([]);
+  const [isSending, setIsSending] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/developer/projects", { credentials: "same-origin" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => setSavedProjects(data?.projects || []))
+      .catch(() => {});
+  }, []);
 
   const selectedFile = useMemo(
     () => files.find((file) => file.name === activeFile) || files[0],
@@ -96,13 +111,88 @@ export default function DeveloperStudio() {
     setSavedNotice("New file created in this browser session.");
   }
 
-  function askAssistant(event) {
+  async function askAssistant(event) {
     event.preventDefault();
-    if (!assistantInput.trim()) return;
-    setAssistantNotice(
-      "Your request is ready, but the AI service has not been connected yet. No code was sent or changed."
-    );
+    const question = assistantInput.trim();
+    if (!question || isSending) return;
+    const nextMessages = [...assistantMessages, { role: "user", content: question }];
+    setAssistantMessages(nextMessages);
     setAssistantInput("");
+    setIsSending(true);
+    setAssistantNotice("");
+    try {
+      const messages = nextMessages.slice(-10).map((message) => ({ role: message.role, content: message.content }));
+      if (includeCurrentFile && selectedFile) {
+        messages[messages.length - 1].content += "\n\nCurrent file context (" + selectedFile.name + "):\n" + selectedFile.content.slice(0, 12000);
+      }
+      const response = await fetch("/api/developer/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ messages }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Assistant request failed.");
+      setAssistantMessages((current) => [...current, { role: "assistant", content: data.answer }].slice(-20));
+    } catch (error) {
+      setAssistantNotice(error.message || "The assistant request failed.");
+    } finally {
+      setIsSending(false);
+    }
+  }
+
+  async function saveProject() {
+    if (isSaving) return;
+    setIsSaving(true);
+    setSavedNotice("");
+    try {
+      const response = await fetch("/api/developer/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ id: projectId, name: projectName, files }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not save project.");
+      setProjectId(String(data.project.id));
+      setSavedProjects((current) => [data.project, ...current.filter((item) => String(item.id) !== String(data.project.id))]);
+      setSelectedProjectId(String(data.project.id));
+      setSavedNotice("Project saved to your GitHub-linked account.");
+    } catch (error) {
+      setSavedNotice(error.message || "Could not save project.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function loadProject() {
+    if (!selectedProjectId) return;
+    try {
+      const response = await fetch("/api/developer/projects?id=" + encodeURIComponent(selectedProjectId), { credentials: "same-origin" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load project.");
+      setProjectId(String(data.project.id));
+      setProjectName(data.project.name);
+      setFiles(Array.isArray(data.project.files) ? data.project.files : []);
+      setActiveFile(data.project.files?.[0]?.name || "");
+      setSavedNotice("Project loaded from your private workspace.");
+    } catch (error) {
+      setSavedNotice(error.message || "Could not load project.");
+    }
+  }
+
+  function exportProject() {
+    const payload = { format: "spider-md-developer-project", version: 1, name: projectName, exportedAt: new Date().toISOString(), files };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = (projectName || "spider-md-project").replace(/[^a-z0-9-_]/gi, "-") + ".spider-project.json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setSavedNotice("Project exported as a portable JSON bundle.");
   }
 
   function runValidation() {
@@ -154,8 +244,8 @@ export default function DeveloperStudio() {
           ))}
           <div className="sidebar-bottom">
             <div className="sidebar-caption">CURRENT PROJECT</div>
-            <div className="project-mini"><span className="folder-icon">▰</span><span>my-spider-plugin<small>Local workspace</small></span></div>
-            <div className="sidebar-tip">Your edits stay in this browser session. Export and cloud saving will be added in a later stage.</div>
+            <div className="project-mini"><span className="folder-icon">▰</span><span>{projectName}<small>{projectId ? "Cloud saved" : "Unsaved workspace"}</small></span></div>
+            <div className="sidebar-tip">Save projects to your private account or export a portable project bundle. Only you can access your saved projects.</div>
           </div>
         </aside>
 
@@ -168,6 +258,8 @@ export default function DeveloperStudio() {
             </div>
             <div className="heading-actions">
               <span className="version-pill">SDK PREVIEW</span>
+              <button className="outline-button" onClick={saveProject} disabled={isSaving}>{isSaving ? "Saving…" : "Save project"}</button>
+              <button className="outline-button" onClick={exportProject}>Export</button>
               <button className="outline-button" onClick={runValidation}>Run check</button>
             </div>
           </div>
@@ -179,7 +271,14 @@ export default function DeveloperStudio() {
                   <div className="panel-title"><span className="tiny-dot" /> PROJECT EXPLORER</div>
                   <button className="icon-button" onClick={() => setShowNewFile((value) => !value)} title="Create file">＋</button>
                 </div>
-                <div className="project-root"><span>⌄</span> my-spider-plugin</div>
+                <div className="project-root"><span>⌄</span><input className="project-name-input" value={projectName} maxLength={80} onChange={(event) => setProjectName(event.target.value)} aria-label="Project name" /></div>
+                <div className="saved-project-row">
+                  <select value={selectedProjectId} onChange={(event) => setSelectedProjectId(event.target.value)} aria-label="Saved projects">
+                    <option value="">Load saved project…</option>
+                    {savedProjects.map((project) => <option key={project.id} value={String(project.id)}>{project.name}</option>)}
+                  </select>
+                  <button onClick={loadProject} disabled={!selectedProjectId}>Load</button>
+                </div>
                 {showNewFile && (
                   <form className="new-file-form" onSubmit={createFile}>
                     <input value={newFileName} onChange={(event) => setNewFileName(event.target.value)} placeholder="example.js" aria-label="New file name" />
@@ -229,12 +328,22 @@ export default function DeveloperStudio() {
                     <button key={prompt} onClick={() => setAssistantInput(prompt)}>{prompt}<span>↗</span></button>
                   ))}
                 </div>
+                <div className="assistant-chat" aria-live="polite">
+                  {assistantMessages.length === 0 ? <div className="assistant-empty">Ask about programming, debugging, project structure or SPIDER-MD development.</div> : assistantMessages.map((message, index) => (
+                    <div className={"chat-message " + message.role} key={index}>
+                      <span>{message.role === "user" ? "YOU" : "SPIDER AI"}</span>
+                      <p>{message.content}</p>
+                    </div>
+                  ))}
+                  {isSending && <div className="assistant-empty">Thinking…</div>}
+                </div>
                 {assistantNotice && <div className="assistant-notice">{assistantNotice}</div>}
+                <label className="include-file-option"><input type="checkbox" checked={includeCurrentFile} onChange={(event) => setIncludeCurrentFile(event.target.checked)} /> Include current file in my next request</label>
                 <form className="assistant-composer" onSubmit={askAssistant}>
                   <textarea value={assistantInput} onChange={(event) => setAssistantInput(event.target.value)} placeholder="Ask a development question..." rows={3} />
-                  <button type="submit" disabled={!assistantInput.trim()}>Send request <span>↑</span></button>
+                  <button type="submit" disabled={!assistantInput.trim() || isSending}>{isSending ? "Sending…" : "Send request"} <span>↑</span></button>
                 </form>
-                <div className="assistant-footnote">AI CONNECTION NOT CONFIGURED · YOUR CODE IS NOT UPLOADED</div>
+                <div className="assistant-footnote">AI REQUESTS GO TO VERCEL AI GATEWAY. THE FREE MODEL PROVIDER MAY RETAIN PROMPTS. REMOVE SECRETS BEFORE SENDING.</div>
               </aside>
             </div>
           )}
@@ -301,7 +410,12 @@ export default function DeveloperStudio() {
         .panel-title,.editor-toolbar{font-size:8px;letter-spacing:1.1px;color:#8192a8}
         .tiny-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#86b5a9;margin-right:7px}
         .icon-button{width:25px;height:25px;border:1px solid #34495a;border-radius:4px;background:#172637;color:#b8cbc8;cursor:pointer}
-        .project-root{padding:17px 12px 10px;color:#d5e0e9;font-size:11px}
+        .project-root{padding:17px 12px 10px;color:#d5e0e9;font-size:11px;display:flex;align-items:center;gap:7px}
+        .project-name-input{width:calc(100% - 22px);min-width:0;border:0;outline:0;background:transparent;color:#d5e0e9;font-size:11px}
+        .saved-project-row{display:flex;gap:5px;padding:0 7px 8px}
+        .saved-project-row select{min-width:0;flex:1;padding:7px 5px;border:1px solid #34485a;border-radius:4px;background:#091321;color:#aebdca;font-size:9px}
+        .saved-project-row button{border:1px solid #536b70;border-radius:4px;background:#172630;color:#d5e4e1;font-size:9px;padding:0 8px}
+        .saved-project-row button:disabled,.heading-actions button:disabled{opacity:.4}
         .project-root span{color:#8ca9a3;margin-right:7px}
         .file-list{padding:3px 7px}
         .file-row{width:100%;height:34px;padding:0 8px;display:flex;align-items:center;gap:9px;border:0;border-radius:4px;background:transparent;color:#9eacbd;text-align:left;font-size:11px;cursor:pointer}
@@ -337,6 +451,14 @@ export default function DeveloperStudio() {
         .suggestion-list button{padding:10px;border:1px solid #2c4051;border-radius:5px;background:#132132;color:#aebdca;text-align:left;font-size:9px;cursor:pointer}
         .suggestion-list button:hover{border-color:#718f8b;color:#e3efec}
         .suggestion-list span{float:right;color:#a3c4bb}
+        .assistant-chat{flex:1;min-height:110px;max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:9px 0}
+        .assistant-empty{padding:10px;border:1px dashed #35495a;border-radius:5px;color:#8295a8;font-size:9px;line-height:1.6}
+        .chat-message{padding:10px;border-radius:6px;background:#142435;color:#c7d4df}
+        .chat-message.user{background:#1b3036}
+        .chat-message>span{color:#91b9ad;font-size:7px;letter-spacing:1px}
+        .chat-message p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:10px;line-height:1.65}
+        .include-file-option{display:flex;align-items:flex-start;gap:7px;padding:10px 0;color:#9baabd;font-size:9px;line-height:1.5}
+        .include-file-option input{accent-color:#9bbdb4}
         .assistant-notice{margin-top:12px;padding:10px;border:1px solid #695d3b;border-radius:5px;background:#292516;color:#e0d0a3;font-size:9px;line-height:1.6}
         .assistant-composer{margin-top:auto;padding-top:17px}
         .assistant-composer textarea{width:100%;resize:vertical;padding:10px;border:1px solid #34495b;border-radius:5px;outline:0;background:#091321;color:#e3ebf1;font:10px/1.6 Arial,sans-serif}
