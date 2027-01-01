@@ -67,7 +67,7 @@ export async function GET(request) {
     if (!context) return NextResponse.json({ error: "Sign in with GitHub to access saved projects." }, { status: 401 });
     const id = request.nextUrl.searchParams.get("id");
     if (id) {
-      if (!/^\\d+$/.test(id)) return NextResponse.json({ error: "Invalid project ID." }, { status: 400 });
+      if (!/^\d+$/.test(id)) return NextResponse.json({ error: "Invalid project ID." }, { status: 400 });
       const rows = await context.sql`SELECT id, name, files, created_at, updated_at FROM developer_projects WHERE id = ${id}::bigint AND github_user_id = ${context.userId}::bigint LIMIT 1`;
       if (!rows.length) return NextResponse.json({ error: "Project not found." }, { status: 404 });
       return NextResponse.json({ project: rows[0] });
@@ -88,7 +88,7 @@ export async function POST(request) {
     const project = validateProject(body);
     if (!project) return NextResponse.json({ error: "Project data is invalid or exceeds the workspace size limit." }, { status: 400 });
     const id = body.id == null ? null : String(body.id);
-    if (id && !/^\\d+$/.test(id)) return NextResponse.json({ error: "Invalid project ID." }, { status: 400 });
+    if (id && !/^\d+$/.test(id)) return NextResponse.json({ error: "Invalid project ID." }, { status: 400 });
     if (id) {
       const rows = await context.sql`UPDATE developer_projects SET name = ${project.name}, files = ${JSON.stringify(project.files)}::jsonb, updated_at = NOW() WHERE id = ${id}::bigint AND github_user_id = ${context.userId}::bigint RETURNING id, name, updated_at`;
       if (!rows.length) return NextResponse.json({ error: "Project not found." }, { status: 404 });
@@ -107,7 +107,7 @@ export async function DELETE(request) {
     const context = await getContext(request);
     if (!context) return NextResponse.json({ error: "Sign in with GitHub to delete saved projects." }, { status: 401 });
     const id = request.nextUrl.searchParams.get("id") || "";
-    if (!/^\\d+$/.test(id)) return NextResponse.json({ error: "Invalid project ID." }, { status: 400 });
+    if (!/^\d+$/.test(id)) return NextResponse.json({ error: "Invalid project ID." }, { status: 400 });
     const rows = await context.sql`DELETE FROM developer_projects WHERE id = ${id}::bigint AND github_user_id = ${context.userId}::bigint RETURNING id`;
     if (!rows.length) return NextResponse.json({ error: "Project not found." }, { status: 404 });
     return NextResponse.json({ success: true });
