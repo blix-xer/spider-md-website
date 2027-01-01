@@ -207,6 +207,19 @@ export default function Home() {
               );
             }
 
+            if (feature.title === "Developer Studio") {
+              return (
+                <a
+                  className="feature-card developer-feature-card"
+                  href="/developers"
+                  key={feature.number}
+                  aria-label="Open SPIDER-MD Developer Studio"
+                >
+                  {content}
+                </a>
+              );
+            }
+
             return (
               <article className="feature-card" key={feature.number}>
                 {content}
@@ -679,7 +692,8 @@ export default function Home() {
         }
 
         .session-feature-card:hover,
-        .market-feature-card:hover {
+        .market-feature-card:hover,
+        .developer-feature-card:hover {
           border-color: #47e6c1;
           box-shadow: 0 0 25px #47e6c125;
         }
