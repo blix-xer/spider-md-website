@@ -181,22 +181,25 @@ export default function Home() {
 
             if (
               feature.title === "Session Manager" ||
-              feature.title === "Deploy Anywhere"
+              feature.title === "Deploy Anywhere" ||
+              feature.title === "Plugin Marketplace"
             ) {
-              const isSessionManager =
-                feature.title === "Session Manager";
+              const isSessionManager = feature.title === "Session Manager";
+              const isMarketplace = feature.title === "Plugin Marketplace";
 
               return (
                 <a
                   className={`feature-card ${
-                    isSessionManager ? "session-feature-card" : "deploy-feature-card"
+                    isSessionManager ? "session-feature-card" : isMarketplace ? "market-feature-card" : "deploy-feature-card"
                   }`}
-                  href={isSessionManager ? "https://blix-xer-pairing.onrender.com" : "/deploy"}
+                  href={isSessionManager ? "https://blix-xer-pairing.onrender.com" : isMarketplace ? "/plugins" : "/deploy"}
                   key={feature.number}
                   aria-label={
                     isSessionManager
                       ? "Open Session Manager"
-                      : "Explore hosting providers"
+                      : isMarketplace
+                        ? "Open Plugin Marketplace"
+                        : "Explore hosting providers"
                   }
                 >
                   {content}
