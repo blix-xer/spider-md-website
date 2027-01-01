@@ -23,6 +23,31 @@ function sessionUserId(request) {
   } catch { return null; }
 }
 
+function normalizeGistRawUrl(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (url.hostname === "gist.github.com") {
+      if (parts.length < 2 || parts.length > 4) return null;
+      const [owner, id, rawMarker, ...rest] = parts;
+      if (!/^[A-Za-z0-9-]+$/.test(owner) || !/^[A-Fa-f0-9]{20,40}$/.test(id)) return null;
+      if (rawMarker && rawMarker !== "raw") return null;
+      const filename = rest.length ? "/" + rest.map(encodeURIComponent).join("/") : "";
+      return `https://gist.githubusercontent.com/${owner}/${id}/raw${filename}`;
+    }
+
+    if (url.hostname === "gist.githubusercontent.com") {
+      if (parts.length < 3 || parts.length > 4 || parts[2] !== "raw") return null;
+      const [owner, id, , filename] = parts;
+      if (!/^[A-Za-z0-9-]+$/.test(owner) || !/^[A-Fa-f0-9]{20,40}$/.test(id)) return null;
+      return `https://gist.githubusercontent.com/${owner}/${id}/raw${filename ? "/" + encodeURIComponent(filename) : ""}`;
+    }
+    return null;
+  } catch { return null; }
+}
+
 async function context(request) {
   const userId = sessionUserId(request);
   if (!userId) return null;
@@ -75,14 +100,12 @@ export async function POST(request) {
     const name = String(body.name || "").trim();
     const category = String(body.category || "MISC").trim().toUpperCase();
     const description = String(body.description || "").trim();
-    const rawUrl = String(body.rawUrl || "").trim();
-    let parsed;
-    try { parsed = new URL(rawUrl); } catch { parsed = null; }
+    const submittedUrl = String(body.rawUrl || "").trim();
+    const rawUrl = normalizeGistRawUrl(submittedUrl);
     if (name.length < 2 || name.length > 80 || description.length < 8 || description.length > 500 ||
         !["AI","ANIME","AUDIO-EDIT","CONVERTER","DOWNLOAD","GREETINGS","GROUP","MANAGE","MISC","NEWS","PRIVACY","SEARCH","SERVER","STALK","SUPPORT","TOOLS","WHATSAPP","GENERAL","OWNER"].includes(category) ||
-        !parsed || parsed.protocol !== "https:" || parsed.hostname !== "gist.githubusercontent.com" ||
-        !/^\/[A-Za-z0-9-]+\/[A-Fa-f0-9]{20,40}\/raw\//.test(parsed.pathname)) {
-      return NextResponse.json({ error: "Enter a valid raw GitHub Gist URL and complete all fields." }, { status: 400 });
+        !rawUrl) {
+      return NextResponse.json({ error: "Enter a valid GitHub Gist URL and complete all fields." }, { status: 400 });
     }
     const rows = await auth.sql`INSERT INTO plugin_market_submissions (name, category, description, raw_url, github_user_id, github_username) VALUES (${name}, ${category}, ${description}, ${rawUrl}, ${auth.user.github_user_id}, ${auth.user.github_username}) RETURNING id`;
     return NextResponse.json({ success: true, id: rows[0].id, message: "Submitted for creator review." });
