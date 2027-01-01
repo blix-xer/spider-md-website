@@ -73,13 +73,13 @@ export async function POST(request) {
     await ensureTable(auth.sql);
     const body = await request.json();
     const name = String(body.name || "").trim();
-    const category = String(body.category || "Misc").trim();
+    const category = String(body.category || "MISC").trim().toUpperCase();
     const description = String(body.description || "").trim();
     const rawUrl = String(body.rawUrl || "").trim();
     let parsed;
     try { parsed = new URL(rawUrl); } catch { parsed = null; }
     if (name.length < 2 || name.length > 80 || description.length < 8 || description.length > 500 ||
-        !["AI","Anime","Tools","Converter","Download","Group","Manage","Misc","Search","Server","WhatsApp","Stalk"].includes(category) ||
+        !["AI","ANIME","AUDIO-EDIT","CONVERTER","DOWNLOAD","GREETINGS","GROUP","MANAGE","MISC","NEWS","PRIVACY","SEARCH","SERVER","STALK","SUPPORT","TOOLS","WHATSAPP","GENERAL","OWNER"].includes(category) ||
         !parsed || parsed.protocol !== "https:" || parsed.hostname !== "gist.githubusercontent.com" ||
         !/^\/[A-Za-z0-9-]+\/[A-Fa-f0-9]{20,40}\/raw\//.test(parsed.pathname)) {
       return NextResponse.json({ error: "Enter a valid raw GitHub Gist URL and complete all fields." }, { status: 400 });
