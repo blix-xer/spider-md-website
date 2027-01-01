@@ -2,17 +2,18 @@
 
 import { useEffect, useState } from "react";
 
-const categories = ["AI","Anime","Tools","Converter","Download","Group","Manage","Misc","Search","Server","WhatsApp","Stalk"];
+const categories = ["AI","ANIME","AUDIO-EDIT","CONVERTER","DOWNLOAD","GREETINGS","GROUP","MANAGE","MISC","NEWS","PRIVACY","SEARCH","SERVER","STALK","SUPPORT","TOOLS","WHATSAPP","GENERAL","OWNER"];
 
 export default function PluginMarket() {
   const [plugins, setPlugins] = useState([]);
+  const [activeCategory, setActiveCategory] = useState("ALL");
   const [pending, setPending] = useState([]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ name: "", category: "Misc", rawUrl: "", description: "" });
+  const [form, setForm] = useState({ name: "", category: "MISC", rawUrl: "", description: "" });
 
   async function refresh() {
     setLoading(true);
@@ -29,6 +30,9 @@ export default function PluginMarket() {
 
   useEffect(() => { refresh(); }, []);
 
+  const visiblePlugins = activeCategory === "ALL" ? plugins : plugins.filter(plugin => String(plugin.category || "").toUpperCase() === activeCategory);
+  const categoryCount = category => plugins.filter(plugin => String(plugin.category || "").toUpperCase() === category).length;
+
   async function submit(event) {
     event.preventDefault();
     setBusy(true); setError(""); setMessage("");
@@ -41,7 +45,7 @@ export default function PluginMarket() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Submission failed.");
       setMessage("Your plugin has been submitted and is waiting for creator approval.");
-      setForm({ name: "", category: "Misc", rawUrl: "", description: "" });
+      setForm({ name: "", category: "MISC", rawUrl: "", description: "" });
       await refresh();
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
@@ -79,7 +83,11 @@ export default function PluginMarket() {
 
       <section className="content">
         <div className="section-head"><div><div className="kicker">01 / COMMUNITY LIBRARY</div><h2>Approved plugins</h2></div><button className="refresh" onClick={refresh}>↻ Refresh</button></div>
-        {loading ? <p className="muted">Loading approved plugins...</p> : plugins.length === 0 ? <div className="empty">No plugins have been published yet. Approved community submissions will appear here.</div> : <div className="grid">{plugins.map(plugin => <article className="plugin" key={plugin.id}><div className="plugin-top"><span className="category">{plugin.category}</span><span className="approved">✓ APPROVED</span></div><h3>{plugin.name}</h3><p>{plugin.description}</p><div className="by">SUBMITTED BY @{plugin.github_username}</div><a className="copy" href={plugin.raw_url} target="_blank" rel="noreferrer">Open raw plugin ↗</a></article>)}</div>}
+        <div className="category-folders">
+          <button className={activeCategory === "ALL" ? "folder active" : "folder"} onClick={() => setActiveCategory("ALL")}><strong>ALL PLUGINS</strong><span>{plugins.length} items</span></button>
+          {categories.map(category => <button key={category} className={activeCategory === category ? "folder active" : "folder"} onClick={() => setActiveCategory(category)}><strong>{category}</strong><span>{categoryCount(category)} items</span></button>)}
+        </div>
+        {loading ? <p className="muted">Loading approved plugins...</p> : visiblePlugins.length === 0 ? <div className="empty">No approved plugins in this category yet.</div> : <div className="grid">{visiblePlugins.map(plugin => <article className="plugin" key={plugin.id}><div className="plugin-top"><span className="category">{plugin.category}</span><span className="approved">✓ APPROVED</span></div><h3>{plugin.name}</h3><p>{plugin.description}</p><div className="by">SUBMITTED BY @{plugin.github_username}</div><a className="copy" href={plugin.raw_url} target="_blank" rel="noreferrer">Open raw plugin ↗</a></article>)}</div>}
       </section>
 
       <section className="submit-section">
@@ -112,6 +120,7 @@ export default function PluginMarket() {
         .stats span,.category{font:9px monospace;letter-spacing:1px;color:#a9c9c0;border:1px solid #47e6c13b;padding:8px 10px;border-radius:5px}
         .content{padding:60px 9%}.section-head{display:flex;align-items:center;justify-content:space-between;gap:15px}.section-head h2,.submit-section h2,.review h2{font-size:32px;margin:12px 0 25px}
         .refresh{background:#142231;border:1px solid #ffffff22;color:#d8e3ed;border-radius:6px;padding:10px 14px}
+        .category-folders{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:22px 0 25px}.folder{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;background:#101a28;border:1px solid #ffffff1b;border-radius:8px;padding:14px;color:#dce7f2;cursor:pointer}.folder strong{font:10px monospace;letter-spacing:1px}.folder span{font:10px Arial;color:#8294a9}.folder.active{border-color:#47e6c1;background:#47e6c10d}
         .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px}.plugin{border:1px solid #ffffff1b;background:#101a28;border-radius:10px;padding:20px;min-width:0}
         .plugin-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.approved{font:9px monospace;color:#47e6c1}
         .plugin h3{font-size:19px;margin:23px 0 8px}.plugin p{font-size:12px;line-height:1.7;color:#a1afc0;min-height:42px}
