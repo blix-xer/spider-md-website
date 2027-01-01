@@ -665,7 +665,8 @@ export default function Home() {
         }
 
         .deploy-feature-card,
-        .session-feature-card {
+        .session-feature-card,
+        .market-feature-card {
           display: block;
           color: inherit;
           text-decoration: none;
@@ -677,7 +678,8 @@ export default function Home() {
           box-shadow: 0 0 25px #9333ea35;
         }
 
-        .session-feature-card:hover {
+        .session-feature-card:hover,
+        .market-feature-card:hover {
           border-color: #47e6c1;
           box-shadow: 0 0 25px #47e6c125;
         }
