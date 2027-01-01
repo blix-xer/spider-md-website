@@ -103,7 +103,7 @@ export default function Home() {
             ) : (
               <>
                 <div className="connected-badge">GITHUB CONNECTED</div>
-                <h1>Welcome to<br /><span>Session Studio.</span></h1>
+                <h1>Welcome to<br /><span>SPIDER-MD Website.</span></h1>
                 <p className="description">
                   Your GitHub account is connected. Your SPIDER-MD workspace
                   is ready to open.
