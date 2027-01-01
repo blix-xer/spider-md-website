@@ -13,6 +13,7 @@ export default function PluginMarket() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [copiedPluginId, setCopiedPluginId] = useState(null);
   const [form, setForm] = useState({ name: "", category: "MISC", rawUrl: "", description: "" });
 
   async function refresh() {
@@ -32,6 +33,16 @@ export default function PluginMarket() {
 
   const visiblePlugins = activeCategory === "ALL" ? plugins : plugins.filter(plugin => String(plugin.category || "").toUpperCase() === activeCategory);
   const categoryCount = category => plugins.filter(plugin => String(plugin.category || "").toUpperCase() === category).length;
+
+  async function copyPluginUrl(plugin) {
+    try {
+      await navigator.clipboard.writeText(plugin.raw_url);
+      setCopiedPluginId(plugin.id);
+      window.setTimeout(() => setCopiedPluginId(current => current === plugin.id ? null : current), 1800);
+    } catch {
+      setError("Could not copy this URL. Please open the raw plugin and copy its address.");
+    }
+  }
 
   async function submit(event) {
     event.preventDefault();
@@ -87,7 +98,7 @@ export default function PluginMarket() {
           <button className={activeCategory === "ALL" ? "folder active" : "folder"} onClick={() => setActiveCategory("ALL")}><strong>ALL PLUGINS</strong><span>{plugins.length} items</span></button>
           {categories.map(category => <button key={category} className={activeCategory === category ? "folder active" : "folder"} onClick={() => setActiveCategory(category)}><strong>{category}</strong><span>{categoryCount(category)} items</span></button>)}
         </div>
-        {loading ? <p className="muted">Loading approved plugins...</p> : visiblePlugins.length === 0 ? <div className="empty">No approved plugins in this category yet.</div> : <div className="grid">{visiblePlugins.map(plugin => <article className="plugin" key={plugin.id}><div className="plugin-top"><span className="category">{plugin.category}</span><span className="approved">✓ APPROVED</span></div><h3>{plugin.name}</h3><p>{plugin.description}</p><div className="by">SUBMITTED BY @{plugin.github_username}</div><a className="copy" href={plugin.raw_url} target="_blank" rel="noreferrer">Open raw plugin ↗</a></article>)}</div>}
+        {loading ? <p className="muted">Loading approved plugins...</p> : visiblePlugins.length === 0 ? <div className="empty">No approved plugins in this category yet.</div> : <div className="grid">{visiblePlugins.map(plugin => <article className="plugin" key={plugin.id}><div className="plugin-top"><span className="category">{plugin.category}</span><span className="approved">✓ APPROVED</span></div><h3>{plugin.name}</h3><p>{plugin.description}</p><div className="by">SUBMITTED BY @{plugin.github_username}</div><div className="plugin-links"><a className="copy" href={plugin.raw_url} target="_blank" rel="noreferrer">Open raw plugin ↗</a><button className="copy-url" type="button" onClick={() => copyPluginUrl(plugin)}>{copiedPluginId === plugin.id ? "Copied ✓" : "Copy URL"}</button></div></article>)}</div>}
       </section>
 
       <section className="submit-section">
@@ -124,7 +135,7 @@ export default function PluginMarket() {
         .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px}.plugin{border:1px solid #ffffff1b;background:#101a28;border-radius:10px;padding:20px;min-width:0}
         .plugin-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.approved{font:9px monospace;color:#47e6c1}
         .plugin h3{font-size:19px;margin:23px 0 8px}.plugin p{font-size:12px;line-height:1.7;color:#a1afc0;min-height:42px}
-        .by{font:9px monospace;color:#71849a;margin:20px 0}.copy,.raw{display:inline-block;color:#47e6c1;font-size:12px;border:1px solid #47e6c148;border-radius:5px;padding:10px 12px}
+        .by{font:9px monospace;color:#71849a;margin:20px 0}.copy,.raw{display:inline-block;color:#47e6c1;font-size:12px;border:1px solid #47e6c148;border-radius:5px;padding:10px 12px}.plugin-links{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.copy-url{display:inline-block;color:#dce7f2;background:#142231;font-size:12px;border:1px solid #ffffff35;border-radius:5px;padding:10px 12px;cursor:pointer}
         .empty{border:1px dashed #ffffff2b;padding:25px;border-radius:9px;color:#94a4b8;font-size:13px}
         .submit-section{margin:0 9%;padding:38px;border:1px solid #47e6c13b;background:#101a27;border-radius:13px}.submit-section>p{margin-bottom:25px}
         form{display:grid;grid-template-columns:1fr 1fr;gap:16px}label{display:grid;gap:8px;color:#cbd6e3;font-size:11px}
